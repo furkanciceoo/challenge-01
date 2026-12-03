@@ -1,4 +1,9 @@
-numpy==2.5.5
-onnxruntime==1.32.0
-opencv-python-headless==5.1.0.95
-PyYAML==6.0.4
+# Ek Python paketleri, sürümleriyle (paket==sürüm). Referans ortamda hazır gelen paketler yazılmaz.
+#
+# numpy, opencv (cv2), onnxruntime ve PyYAML bilerek yazılmadı:
+# - Referans ortam Python 3.10; numpy 2.5.x (>=3.12) ve onnxruntime 1.32 (>=3.11) bu sürüme kurulamaz.
+# - olcum/calistir.py sanal ortamı --system-site-packages ile açar. pip'ten kurulan onnxruntime,
+#   Edge AI paketindeki TIDL destekli onnxruntime'ın önüne geçer ve hızlandırıcı kullanılmaz.
+#
+# Kart gelince doğrulanacak; eksik çıkan paket Python 3.10 uyumlu sürümüyle buraya eklenir:
+#   python3 -c "import numpy, cv2, onnxruntime, yaml; print(numpy.__version__, cv2.__version__, onnxruntime.__version__, onnxruntime.get_available_providers())"
