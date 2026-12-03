@@ -134,7 +134,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--test-seti", required=True)
     parser.add_argument("--sonuc", required=True)
-    parser.add_argument("--model", default="model/yolox_nano.onnx")
+    parser.add_argument("--model", default="model/yolox_nano_lite.onnx")
     args = parser.parse_args()
 
     image_paths = sorted(

@@ -1,6 +1,6 @@
 # Otonom Kara Aracı İçin Gerçek Zamanlı Yol ve Saha Engeli Tespiti
 
-T3 Gemstone O1 üzerinde YOLOX-nano modeli kullanarak otonom kara araçları ve mobil robotlar için gerçek zamanlı yol ve saha engeli tespiti yapan uçta yapay zekâ (Edge AI) sistemi.
+T3 Gemstone O1 üzerinde YOLOX-nano-lite modeli kullanarak otonom kara araçları ve mobil robotlar için gerçek zamanlı yol ve saha engeli tespiti yapan uçta yapay zekâ (Edge AI) sistemi.
 
 ## Problem ve kullanım senaryosu
 
@@ -32,17 +32,17 @@ sudo python3 olcum/calistir.py --takim ciceo
 
 ## Model
 
-- **Mimari:** YOLOX-nano, giriş boyutu 416×416 RGB
+- **Mimari:** YOLOX-nano-lite (Texas Instruments'ın TIDL için uyarladığı YOLOX-nano: aktivasyonlar ReLU, depthwise yerine normal evrişim), giriş boyutu 416×416 RGB
 - **Model biçimi:** ONNX (TIDL 11.0 derlenmiş artefaktlar ile)
 - **Model dosyaları:** `model/` klasörü altında barındırılmaktadır.
 - **Görev türü:** Nesne tespiti (6 sınıf: `cone`, `delineator`, `jersey barrier`, `curve mirror`, `transformer box`, `fence`)
 - **Başarım metriği ve gerekçesi:** `mAP@0.5`; otonom araç navigasyonunda engellerin hem doğru sınıflandırılmasını hem de konumlarının (bounding box) yüksek örtüşme oranıyla tespit edilmesini tek metrikte ölçtüğü için tercih edilmiştir.
 - **Eğitim verisi:** Kaggle *AR Traffic Objects* veri seti (toplam ~2.83 GB, YOLO `.txt` etiket biçimi, lisans: `CDLA-Sharing-1.0` — `[https://cdla.io/sharing-1-0/](https://cdla.io/sharing-1-0/)`). Eğitim ve doğrulama alt kümeleri kullanılmıştır.
 - **Test verisi:** *AR Traffic Objects* veri setinin gerçek saha görüntülerinden (`test_real_files`) ayrılan ve model eğitiminde hiçbir aşamada kullanılmayan izole alt küme (`test-seti/` klasörü altında YOLO formatında).
-- **Eğitim süreci:** Önceden eğitilmiş YOLOX-nano ağırlıkları üzerinden ince ayar (*fine-tuning*) yapılmıştır; veri hazırlama, eğitim ve ONNX dışa aktarma betikleri `training/` klasörü altındadır.
+- **Eğitim süreci:** COCO üzerinde önceden eğitilmiş YOLOX-nano-lite ağırlıkları üzerinden ince ayar (*fine-tuning*) yapılmıştır. Eğitim, GPU'lu bir geliştirme bilgisayarında TI'nin [edgeai-mmdetection](https://github.com/TexasInstruments/edgeai-tensorlab/tree/main/edgeai-mmdetection) aracıyla yapılır (ortam kurulumu: `training/egitim_ortami_kur.sh`); veri hazırlama, eğitim ve ONNX dışa aktarma betikleri `training/` klasörü altındadır.
 - **Hızlandırıcıya derleme:** PyTorch modeli ONNX formatına aktarılmış, kalibrasyon alt kümesi kullanılarak TI Edge AI / TIDL 11.0 araç zinciri ile INT8 kuantizasyon uygulanıp C7x/MMA hızlandırıcısına derlenmiştir.
 - **Hızlandırıcıda / CPU da çalışan kısım:** Evrişimli omurga (CSPDarknet) ve özellik piramidi (PAFPN) katmanları TIDL hızlandırıcısında (C7x DSP + MMA), görüntü ön işleme ve NMS (Non-Maximum Suppression) son işlemleri CPU üzerinde çalışmaktadır.
-- **Hazır model kullanıldıysa:** Megvii YOLOX-nano temel ağırlıkları (`Apache-2.0` lisansı).
+- **Hazır model kullanıldıysa:** TI edgeai-modelzoo'daki COCO ile eğitilmiş YOLOX-nano-lite ağırlıkları (`od-8200`); mimari Megvii YOLOX'a dayanır.
 
 ## Sonuçlar
 
@@ -75,5 +75,6 @@ Kod iskeleti oluşturma, veri bölme betikleri ve dokümantasyon düzenleme sür
 - **Lisans:** Bu repodaki çalışmalar referans repodaki lisans koşullarına tabidir; [LICENSE](LICENSE) dosyasına bakın.
 - **Üçüncü taraf model, veri seti ve kütüphaneler:**
   - *AR Traffic Objects* Veri Seti (Kaggle) — Lisans: CDLA-Sharing-1.0
-  - *YOLOX-nano* (Megvii) — Lisans: Apache-2.0
+  - *YOLOX* (Megvii) — Lisans: Apache-2.0
+  - *edgeai-tensorlab* (Texas Instruments; edgeai-mmdetection, edgeai-modeloptimization, YOLOX-nano-lite) — Lisans: BSD-3-Clause; dayandığı *mmdetection* (OpenMMLab) — Lisans: Apache-2.0
   - *OpenCV, NumPy, ONNX Runtime* — Lisans: Apache-2.0 / BSD-3-Clause

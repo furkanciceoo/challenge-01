@@ -40,11 +40,14 @@ Bağlantı bilgileri (adres, port, kullanıcı adı) şartname gereği repoya ya
   v2026.1 + t3-gem-o1-edgeai 11.0 kurulu bir kartta (kendi kartımız ya da istenirse hazır kart).
 
 ## Model ve metrik
-- YOLOX-nano, giriş 416×416, 6 sınıf (sıra önemli):
+- YOLOX-nano-lite (TI), giriş 416×416, 6 sınıf (sıra önemli):
   `cone, delineator, jersey barrier, curve mirror, transformer box, fence`
 - Veri: Kaggle AR Traffic Objects (YOLO txt etiketleri). Test seti `test_real_files`'tan ayrılır;
   test-seti/ görüntüleri eğitimde **asla** kullanılmaz.
 - Metrik: mAP@0.5. `sonuc.json` biçimi `olcum/README.md`'deki gibidir.
+- Eğitim: TI edgeai-tensorlab (`~/edgeai-tensorlab`, edgeai-mmdetection), conda ortamı `ti-mmdet`
+  (Python 3.10, torch 2.4.0+cu121, mmcv 2.2.0). Kurulum: `training/egitim_ortami_kur.sh`.
+  Config: `configs_edgeailite/yolox/yolox_nano_lite.py`. `~/YOLOX` (Megvii) kullanılmaz: lite değil.
 - Hedef: omurga + PAFPN TIDL'de (INT8), ön işleme ve NMS CPU'da. CPU'ya düşen katmanları raporla.
 - Repo dışındaki model dosyaları yalnızca HuggingFace/Kaggle'da; `model/indir.txt`'ye SHA256 ile yazılır.
 
