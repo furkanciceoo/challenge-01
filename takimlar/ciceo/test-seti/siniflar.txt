@@ -1,17 +1,12 @@
 door
 stairs
-elevator
 window
 bookshelf
 table
 chair
 sofa
-locker
 monitor
 printer
-radiator
-water_dispenser
-fire_extinguisher
 trash_can
 notice_board
 painting

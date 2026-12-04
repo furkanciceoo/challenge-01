@@ -38,7 +38,7 @@ Cevap: Kütüphane (başlangıç mekânı). (2026-12-04)
 
 **B2. 🧭 Tek kat mı? Merdiven yalnızca tespit mi edilecek, yoksa çıkılacak mı?**
 Neden önemli: Kat değiştirmek yükseklik takibi gerektirir. Kartta barometre yok.
-Cevap:
+Cevap: Tek kat. Not: kartta LPS22DF barometre VAR (`spi0.1`, `lps22df-spidev`); kat değişimi ileride eklenebilir, şimdilik kullanılmıyor. (2026-12-04)
 
 **B3. 🧭 Mekânın yaklaşık büyüklüğü ve yürüyüşün süresi?**
 Örnek: 30 m koridor ve 2 oda, 2–3 dakika.
@@ -85,7 +85,7 @@ Cevap:
 Kartta çalıştırılacak komutlar: `ls /sys/bus/iio/devices/`, `cat /sys/bus/iio/devices/*/name`,
 `ls /dev/i2c-*`. Ayrıca T3 dokümanlarında "IMU", "ICM-20948" ve "iio" diye aratın.
 Neden önemli: **Proje için en büyük teknik risk bu.** Sensör okunamazsa mesafe ve dönüş bilgisi olmaz.
-Cevap: Evet, kartta okunabildiği kullanıcı tarafından test edildi. (2026-12-04) Okuma yolu (iio / i2c) not edilecek.
+Cevap: Evet. IMU SPI'da: aygıt ağacında `spi@4b00000/imu@3`, compatible `invensense,icm20948-spidev`, en çok 7 MHz; `spidev` sürücüsüne bağlı, `/dev/spidev0.3` (grup `spi`, kullanıcı grupta → sudo gerekmez). Kernel IIO sürücüsü yok (IIO'da yalnızca `hdc2010` sıcaklık/nem var), I²C'de görünmez. WHO_AM_I = 0xEA (SPI mode 0 ve 3). pip `spidev` derlenemedi (Python.h yok); okuma saf Python ioctl ile: `src/imu.py`. (o1-03, 2026-12-04)
 
 **D2. 🔍 IMU'dan saniyede kaç örnek alınabiliyor?**
 Adım tespiti için en az 50 Hz gerekir.
@@ -136,7 +136,7 @@ Cevap:
 
 **F1. 🧭 Hangi sınıflar tespit edilecek? Sıralama önemli.**
 Taslak: `kapi, merdiven, sandalye, masa, kitaplik, priz, tablo`. 6–8 sınıf önerilir.
-Cevap: 18 sınıf, sıra = sınıf no (0'dan): door, stairs, elevator, window, bookshelf, table, chair, sofa, locker, monitor, printer, radiator, water_dispenser, fire_extinguisher, trash_can, notice_board, painting, potted_plant. Kaynak: `test-seti/siniflar.txt`. Zor/hazır verisi olmayan pillar, exit_sign, service_desk, clock, book şimdilik çıkarıldı; ilk eğitimden sonra yeniden değerlendirilebilir. (2026-12-04)
+Cevap: 13 sınıf, sıra = sınıf no (0'dan): door, stairs, window, bookshelf, table, chair, sofa, monitor, printer, trash_can, notice_board, painting, potted_plant. Kaynak: `test-seti/siniflar.txt`. Şimdilik çıkarılanlar: pillar, exit_sign, service_desk, clock, book (zor/hazır verisi yok); elevator, locker, radiator, water_dispenser, fire_extinguisher (Open Images ve COCO'da yok; kullanıcı ayrı veri seti bulunca geri eklenebilir). (2026-12-04)
 
 **F2. 🔍 Bu sınıflar için hazır ve açık lisanslı veri setleri var mı?**
 Kaggle, Roboflow Universe, Open Images ve COCO'ya bakılmalı (COCO'da chair ve dining table var).

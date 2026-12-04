@@ -15,6 +15,8 @@ Her aşama kendi başına teslim edilebilir olmalı; zaman yetmezse son tamamlan
 3. **Nesneleri yola yerleştirme:** sağ/sol/önde, kaba uzaklık ve boyut (pinhole + nesne boy
    tablosu), aynı nesneyi tekrar saymamak için takip.
 4. **Rapor ve kroki:** şablonla metin + kuş bakışı çizim.
+- Şu anki odak yalnızca 1. aşama (2026-12-04). Fiziksel kart henüz elimizde değil; IMU ve sensör
+  işleri kart gelince ele alınır, o zamana kadar uzak kartta IMU testi önerme.
 - Fine-tuning yalnızca tespit modelini geliştirir; 2–4. aşamalar modelin yanında ayrı koddur,
   modeli yeniden eğitmez.
 - Ezber riskine dikkat: test seti farklı gün/bölüm/mekândan; eğitime açık veri setleri de katılabilir.
@@ -69,13 +71,18 @@ Bağlantı bilgileri (adres, port, kullanıcı adı) şartname gereği repoya ya
 - Model boyu kararı (2026-12-04, onaylandı): ilk uçtan uca tur nano-lite 416; veri hazır olunca aynı
   veriyle s-lite (gerekirse tiny-lite) eğitilip kartta karşılaştırılır. Seçim: ≥10 FPS'yi koruyanlar
   arasında mAP@0.5'i en yüksek olan.
-- Sınıflar (2026-12-04 kararı, 18 sınıf, sıra = sınıf no): tek kaynak `test-seti/siniflar.txt`;
+- Sınıflar (2026-12-04 kararı, 13 sınıf, sıra = sınıf no): tek kaynak `test-seti/siniflar.txt`;
   `src/degerlendir.py` içindeki `SINIFLAR` aynı sırada tutulur. Mekân: kütüphane. Şimdilik çıkarılanlar
-  (zor ya da hazır verisi yok): pillar, exit_sign, service_desk, clock, book.
+  (zor ya da hazır verisi yok): pillar, exit_sign, service_desk, clock, book; Open Images/COCO'da
+  olmayanlar: elevator, locker, radiator, water_dispenser, fire_extinguisher (kullanıcı ayrı veri seti
+  bulunca eklenebilir; sınıf no'ları kaymasın diye listenin SONUNA eklenir).
 - Veri: kendi kütüphane çekimlerimiz (videodan kare) + varsa açık lisanslı veri setleri; YOLO txt
   etiket. test-seti/ görüntüleri eğitimde **asla** kullanılmaz; en fazla 500 örnek.
-- Sensörler: USB kamera (Everest SC-HD03) + kart üstü ICM-20948 IMU (Linux'ta okunabildiği kullanıcı
-  tarafından kartta doğrulandı, 2026-12-04).
+- Sensörler: USB kamera (Everest SC-HD03) + kart üstü ICM-20948 IMU.
+- IMU (o1-03, 2026-12-04 doğrulandı): SPI, `/dev/spidev0.3` (DT `invensense,icm20948-spidev`, ≤7 MHz),
+  kernel IIO sürücüsü yok, I²C'de görünmez; WHO_AM_I = 0xEA. Okuma `src/imu.py` (saf Python spidev
+  ioctl). pip `spidev` kullanma: derleme ister (Python.h yok), değerlendirme internetsiz. Kullanıcı
+  `spi` grubunda, sudo gerekmez. Kartta LPS22DF barometre de var (`spidev0.1`), şimdilik kullanılmıyor.
 - Metrik: mAP@0.5. `sonuc.json` biçimi `olcum/README.md`'deki gibidir.
 - Eğitim: TI edgeai-tensorlab (`~/edgeai-tensorlab`, edgeai-mmdetection), conda ortamı `ti-mmdet`
   (Python 3.10, torch 2.4.0+cu121, mmcv 2.2.0). Kurulum: `training/egitim_ortami_kur.sh`.
@@ -85,6 +92,8 @@ Bağlantı bilgileri (adres, port, kullanıcı adı) şartname gereği repoya ya
 
 ## Klasör yapısı
 - `src/degerlendir.py`: test-seti üzerinde mAP@0.5, gecikme, FPS ölçer; sonuc.json yazar.
+- `src/imu.py`: ICM-20948 okuyucu (ivme m/s², jiro °/s, ±4 g / ±500 °/s, DLPF ~24 Hz); doğrudan
+  çalıştırılınca okuma hızı testi yapar ve isteğe bağlı CSV yazar.
 - `src/cikarim.py` (yazılacak, **zorunlu**: şartname en az bir çevre birimi istiyor): kameradan
   canlı tespit. Girdi `--kaynak` ile video dosyası ya da kamera (cv2.VideoCapture); kart gelene kadar
   kendi çektiğimiz H.264 videolarla test edilir, sonra USB kamera bağlanır.
@@ -105,3 +114,4 @@ Bağlantı bilgileri (adres, port, kullanıcı adı) şartname gereği repoya ya
 - Model dosyaları, veri setleri ve 100 MB üstü dosyalar repoya eklenmez.
 - Gizli bilgi (token, şifre) repoya yazılmaz.
 - her gunun oturum sonunda kaynak dosyasında bulunan tumNotlar.txt belgesinin icine o gun yapılan isleri ozet olacak sekilde not alırız ve bir tarih etiketi basarız.
+- her adımda kullanıcınin onayıyla islemlere devam edilir.

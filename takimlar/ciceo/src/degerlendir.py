@@ -6,22 +6,17 @@ import time
 import cv2
 import numpy as np
 
-# Sınıf listesi (2026-12-04 kararı, 18 sınıf); test-seti/siniflar.txt ile aynı sırada olmalı.
+# Sınıf listesi (2026-12-04 kararı, 13 sınıf); test-seti/siniflar.txt ile aynı sırada olmalı.
 SINIFLAR = [
     "door",
     "stairs",
-    "elevator",
     "window",
     "bookshelf",
     "table",
     "chair",
     "sofa",
-    "locker",
     "monitor",
     "printer",
-    "radiator",
-    "water_dispenser",
-    "fire_extinguisher",
     "trash_can",
     "notice_board",
     "painting",

@@ -39,7 +39,7 @@ sudo python3 olcum/calistir.py --takim ciceo
 - **Mimari:** YOLOX-nano-lite (Texas Instruments'ın TIDL için uyarladığı YOLOX-nano: aktivasyonlar ReLU, depthwise yerine normal evrişim), giriş boyutu 416×416 RGB
 - **Model biçimi:** ONNX (TIDL 11.0 derlenmiş artefaktlar ile)
 - **Model dosyaları:** `model/` klasörü altında barındırılmaktadır.
-- **Görev türü:** Nesne tespiti, 18 sınıf (liste ve sıra: `test-seti/siniflar.txt`): kapı, merdiven, asansör, pencere, kitaplık, masa, sandalye, koltuk, emanet dolabı, ekran, yazıcı, kalorifer, su sebili, yangın tüpü, çöp kutusu, duyuru panosu, tablo, saksı bitkisi
+- **Görev türü:** Nesne tespiti, 13 sınıf (liste ve sıra: `test-seti/siniflar.txt`): kapı, merdiven, pencere, kitaplık, masa, sandalye, koltuk, ekran, yazıcı, çöp kutusu, duyuru panosu, tablo, saksı bitkisi
 - **Başarım metriği ve gerekçesi:** `mAP@0.5`; raporun doğruluğu, nesnelerin hem doğru sınıflandırılmasına hem de konumlarının (bounding box) doğru bulunmasına bağlı olduğu için ikisini tek metrikte ölçen mAP@0.5 seçilmiştir. Yol izi için ek metrikler (`ek_metrikler`): önceden ölçülmüş bir rotada mesafe hatası (%), dönüş açısı hatası (°) ve nesne sayım doğruluğu. *[Ek metrikler ilgili aşamalar tamamlanınca eklenecek]*
 - **Eğitim verisi:** Kendi çektiğimiz iç mekân videolarından ayıklanan ve elle etiketlenen kareler (YOLO `.txt`). *[Kullanılırsa açık lisanslı ek veri setleri ve lisansları eklenecek]*
 - **Test verisi:** Eğitimde hiçbir aşamada kullanılmayan, farklı bir gün/bölüm ya da mekânda çekilmiş en fazla 500 görüntü (`test-seti/` altında YOLO biçiminde).
