@@ -315,3 +315,87 @@ nano-lite 416 zayıf kalabilir.
 Öneri (2026-12-04 ONAYLANDI): İlk uçtan uca tur nano-lite ile; veri hazır olunca aynı
 veriyle s-lite (gerekirse tiny-lite) da eğitilip kartta karşılaştırılır.
 Seçim kuralı: >=10 FPS'yi koruyanlar arasında mAP'i en yüksek olan.
+
+10. KAPSAM KARARLARI VE SINIF LİSTESİ
+------------------------------------------------------------------------------
+- Mekân: kütüphane (B1). Tek kat (B2).
+- Model boyu önerisi onaylandı: önce nano-lite 416, sonra s-lite ile karşılaştırma.
+- Sınıf listesi üç adımda daraldı: 23 -> 18 -> 13.
+  * Zor ya da hazır verisi olmadığı için çıkarılanlar: pillar, exit_sign,
+    service_desk, clock, book.
+  * Open Images ve COCO'da olmadığı için çıkarılanlar: elevator, locker,
+    radiator, water_dispenser, fire_extinguisher. Bunlar için ayrı veri
+    setleri bulunursa listenin SONUNA eklenecek (sınıf no'ları kaymasın).
+- Güncel 13 sınıf (sıra = sınıf no, 0'dan):
+  door, stairs, window, bookshelf, table, chair, sofa, monitor, printer,
+  trash_can, notice_board, painting, potted_plant
+  Tek kaynak: test-seti/siniflar.txt. src/degerlendir.py içindeki SINIFLAR
+  listesi aynı sırada tutuluyor.
+
+11. IMU KONTROLÜ (uzak kart o1-03)
+------------------------------------------------------------------------------
+- IMU (ICM-20948) I2C'de ya da IIO'da DEĞİL, SPI'da: /dev/spidev0.3.
+  Aygıt ağacında "invensense,icm20948-spidev", en çok 7 MHz. Kernel sürücüsü
+  yok; IIO'daki tek aygıt hdc2010 (sıcaklık/nem).
+- WHO_AM_I = 0xEA okundu (SPI mode 0 ve 3) -> sensör doğrulandı.
+- pip "spidev" paketi kurulamadı (Python.h yok). Çözüm: saf Python ioctl ile
+  okuyan src/imu.py yazıldı (ek paket gerektirmez). Kartta henüz çalıştırılmadı.
+- Kullanıcı "spi" grubunda, sudo gerekmez.
+- Yan bulgu: kartta LPS22DF barometre de var (/dev/spidev0.1). Kat değişimi
+  ileride eklenebilir; şimdilik kullanılmıyor.
+- KARAR: Fiziksel kart henüz elimizde değil. Şu an yalnızca 1. aşama (tespit)
+  yapılıyor; IMU işleri kart gelince ele alınacak.
+
+12. HAZIR VERİ: OPEN IMAGES + COCO -> YOLO
+------------------------------------------------------------------------------
+Betik: training/veri_indir.py (ti-mmdet ortamı). Çıktı repo dışında: ~/veri/
+Kararlar: TV -> monitor eşlenmedi; kaynak başına sınıf başına en fazla 1500
+görüntü; group-of / depiction / iscrowd kutulu ve döndürülmüş görüntüler atlandı.
+
+Sınıf eşlemesi:
+  door=Door, stairs=Stairs, window=Window, bookshelf=Bookcase,
+  table=Table+Desk+Coffee table+Kitchen&dining room table (+COCO dining table),
+  chair=Chair (+COCO chair), sofa=Couch+Studio couch+Sofa bed+Loveseat
+  (+COCO couch), monitor=Computer monitor, printer=Printer,
+  trash_can=Waste container, notice_board=Whiteboard, painting=Picture frame,
+  potted_plant=Houseplant+Flowerpot (+COCO potted plant)
+
+Sonuç: 22.375 görüntü indi, 0 başarısız (16.814 Open Images, 5.561 COCO).
+train 20.156 / val 2.219. Görüntüler 5.7 GB, etiket önbelleği 3.4 GB.
+Sınıf başına görüntü sayısı:
+  door 1833, stairs 1512, window 2818, bookshelf 1558, table 6516,
+  chair 5633, sofa 3603, monitor 1548, printer 206, trash_can 1007,
+  notice_board 885, painting 1551, potted_plant 3610
+- Printer zayıf (206, mevcut olanın tamamı) -> kendi çekimlerle güçlendirilmeli.
+- table ve chair baskın (başka sınıfların görüntülerinde de geçiyorlar).
+- Bilinen sınırlama: hazır veride her nesne etiketli değil (ör. COCO'da kapı
+  ve tablo sınıfı yok, bu nesneler arka plan olarak öğreniliyor); arada
+  hatalı etiket de var (ör. coco_000000013578: masadaki cihaz "couch").
+  Kendi kütüphane çekimlerimiz asıl veri olmaya devam ediyor.
+- Görsel kontrol: ~/veri/kontrol/ (sınıf başına 6 örnek, kutular çizili).
+- Lisans/yazar bilgisi: ~/veri/manifest.csv (Open Images çoğunlukla CC BY 2.0).
+- YOLO biçimi hatırlatma: etiketler görselin üzerinde değil, aynı adlı .txt
+  dosyalarında (labels/...): "sinif_no x_merkez y_merkez genislik yukseklik".
+
+13. COCO JSON DÖNÜŞÜMÜ
+------------------------------------------------------------------------------
+Betik: training/coco_json_yap.py. TI edgeai-mmdetection standart CocoDataset
+bekliyor. Çıktı: ~/veri/annotations/instances_{train,val}.json
+- train 20.155 görüntü / 70.656 kutu; val 2.219 / 7.378.
+- 1 görüntü EXIF yönü yüzünden atlandı (OpenCV döndürür, kutular kayar),
+  1 pikselden küçük 11 kutu atıldı. Satır sayıları birebir tutuyor.
+- mmdet CocoDataset ile açıldı ve doğrulandı. Kategori id'leri 1'den başlıyor.
+
+14. GÜNCELLENEN / EKLENEN DOSYALAR
+------------------------------------------------------------------------------
+test-seti/siniflar.txt (yeni), src/degerlendir.py (13 sınıf), src/imu.py (yeni),
+training/veri_indir.py (yeni), training/coco_json_yap.py (yeni),
+docs/kapsam-sorulari.md (B1, B2, D1, F1, F4), CLAUDE.md, README.md.
+
+15. SIRADAKİ İŞLER
+------------------------------------------------------------------------------
+- Eğitim config'i (yolox_nano_lite, 13 sınıf, 416x416, TI COCO ön-eğitimli
+  ağırlıklar) + 1-2 epoch deneme eğitimi; GPU belleği ve epoch süresi ölçümü.
+- Kütüphane çekim yönergesi ve kendi verimizin etiketlenmesi (özellikle printer).
+- Test seti: kendi kütüphane çekimlerimizden, eğitimde hiç kullanılmamış kareler.
+- Fiziksel kart gelince: src/imu.py ile durağan test (örnekleme hızı, bias).
