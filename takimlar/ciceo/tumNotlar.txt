@@ -114,3 +114,182 @@ Duman testi (nano-lite, configs_edgeailite/yolox/yolox_nano_lite.py):
 - TIDL derleme aracını kur: edgeai-tidl-tools 11_00_06_00,
   c7x_firmware_version = 11_00_00_00.
 - Son teslim: 20 Aralık 2026, 23.59.
+
+
+==============================================================================
+4 Aralık 2026
+==============================================================================
+
+1. UZAK KARTTA EDGE AI KURULUM VE REBOOT TESTİ (o1-01, randevu)
+------------------------------------------------------------------------------
+Amaç: Paket kurulumunun reboot sonrası kalıp kalmadığını görmek. Kartın
+/boot/t3-lab.conf dosyasında fresh_root=yes var ve açıklaması "her açılış
+mühürlü @t3/golden kopyasından başlar" diyor. Yetkili ise (forum 984) kurup
+reboot atınca çalıştığını söylemişti.
+
+Ev klasörüne kaydedilen yardımcılar:
+- ~/durum.sh : paketler, ortam dosyası, overlay satırı, çekirdek durumları.
+- ~/kur.sh   : sudo apt update && sudo apt install -y t3-gem-o1-edgeai
+Çıktılar kartta ~/notlar/ altında: 1-once.txt, 2-kurulum-sonrasi.txt,
+3-reboot-sonrasi.txt.
+
+12:04  Kurulum öncesi: paket yok, /opt/t3-edgeai-env yok, overlay'de
+       edgeai-apps yok, tüm çekirdekler offline.
+       Bölümler: kök = btrfs /@t3/active (/home ayrı değil, kökün içinde);
+       /boot = ayrı vfat bölüm (mmcblk0p1).
+       Kurulum sonrası: t3-gem-o1-edgeai 11.0-3, arm-tidl-j722s 11.0.0-2,
+       t3-onnxruntime 1.15.0-3 geldi; ortam dosyası oluştu; paket overlay'i
+       kendisi ekledi (k3-am67a-t3-gem-o1-edgeai-apps.dtbo). uEnv.txt'ye
+       elle dokunulmadı.
+13:40  sudo reboot (uptime -s ile doğrulandı).
+13:46  Reboot sonrası:
+       - Paketler, /opt/t3-edgeai-env ve ~/ içindeki dosyalar yerinde.
+       - C7x DSP'ler (7e000000.dsp, 7e200000.dsp) running; 78400000.r5f
+         running, 79000000.r5f offline (TIDL için gerekli değil).
+       - Ortam: "SOC: j722s | DEVICE: AM67A | SDK: 11_00_00"
+       - numpy 1.26.4, cv2 4.5.4, onnxruntime 1.15.0
+       - Providerlar: TIDLExecutionProvider, TIDLCompilationProvider,
+         CPUExecutionProvider
+
+Sonuç:
+- Randevu içinde kurulum reboot'tan sonra kalıcı; fresh_root sıfırlamadı.
+  Yetkili haklı; forumda yeni başlık gerekmiyor.
+- Hızlandırıcı çalışır durumda; model TIDL ile çalıştırılabilecek.
+- numpy, cv2, onnxruntime ortamla geliyor; requirements.txt'ye yazılmayacak.
+- Her randevuda: bash ~/kur.sh, sonra sudo reboot (~5 dk).
+
+2. GÜNCELLENEN DOSYALAR
+------------------------------------------------------------------------------
+- CLAUDE.md: reboot testinin sonucu, bölüm yapısı ve paket sürümleri.
+- requirements.txt: kurulum sonrası numpy/cv2/onnxruntime durumu.
+
+3. SIRADAKİ İŞLER (bir sonraki randevu)
+------------------------------------------------------------------------------
+- PyYAML var mı:
+    sudo bash -c 'source /opt/t3-edgeai-env && python3 -c "import yaml; print(yaml.__version__)"'
+- Repoyu karta alıp kontrol.py ve calistir.py ile jüri akışını uçtan uca dene
+  (model yokken mAP 0 beklenir).
+- Önceki listeden: problem/veri seti kararı (5 Aralık), TI ağırlıkları,
+  veri hazırlama, edgeai-tidl-tools 11_00_06_00 kurulumu.
+
+4. ŞARTNAME DEĞERLENDİRMESİ VE KAMERA / VİDEO PLANI
+------------------------------------------------------------------------------
+Şartnamenin genel tanımına göre:
+- En az bir çevre birimi (kamera vb.) ZORUNLU. src/cikarim.py (kameradan canlı
+  tespit) bu yüzden isteğe bağlı değil, çözümün parçası.
+- Çıkarım yalnızca kartta. TIDL (C7x + MMA) kartın kendi hızlandırıcısı, sorun
+  yok. Eğitim kendi GPU'lu bilgisayarımızda yapılabilir.
+- "Eğitir veya ince ayar yapar": TI'nin COCO ağırlıklarından başlayıp 6 sınıfla
+  eğitmek tam olarak ince ayar (transfer öğrenme).
+- Tekrarlanabilirlik: derlenmiş TIDL çıktısını hazır teslim et (kartta yeniden
+  derleme INT8 kalibrasyonunu değiştirebilir); eğitim betikleri, seed ve veri
+  bölme listeleri training/ altında dursun.
+- Puanlama ölçütleri bu bölümde yok; şartnamenin ilgili bölümüne bakılacak.
+
+Plan:
+- Kart gelene kadar veri setindeki görsellerle ilerle.
+- Video testi: kendi çektiğimiz videoları modele ver, çıktıları incele.
+- Kart gelince kamera bağla, aynı akışla devam et.
+
+Dikkat edilecekler:
+- cikarim.py girdi olarak hem video dosyasını hem kamerayı aynı kodla alsın
+  (cv2.VideoCapture: --kaynak video.mp4 / --kaynak 0). Kamera gelince kod
+  değişmez.
+- Video dosyasıyla TIDL çıkarımı uzak kartlarda da denenebilir; gerçek FPS ve
+  gecikme erkenden görülür.
+- Video çekimi: H.264 (HEVC/H.265 değil; karttaki cv2 4.5.4 açamayabilir),
+  1080p veya 720p, araç yüksekliğinden yola bakan açı, farklı ışık ve mesafe.
+- Test videolarının kareleri eğitime KATILMAZ.
+- Kamera: USB (UVC) tercih; CSI overlay ayarı gerektirebilir (uzak kartta
+  uEnv'e elle dokunmak yasak). Almadan önce T3'ün desteklediği modellere bak.
+
+5. KARTTA KAMERA DESTEĞİ KONTROLÜ (o1-02)
+------------------------------------------------------------------------------
+/boot/overlays altında kamera overlay'leri:
+- k3-am67a-t3-gem-o1-csi0-imx219.dtbo          -> T3'e özel, CSI0 + IMX219
+- k3-am67a-t3-gem-o1-csi0-arducam-pivariety.dtbo -> T3'e özel, CSI0 + Arducam
+- k3-j722s-evm-... (2 adet)                    -> TI EVM için, bizi ilgilendirmez
+edgeai demo "configs" klasörü yok (edgeai-gst-apps kurulu değil).
+/dev/video0 ve /dev/video1 var; kamera takılı değil, büyük olasılıkla
+donanım video kodlayıcı/çözücü. Sonraki randevuda kontrol:
+    cat /sys/class/video4linux/video*/name
+
+Değerlendirme:
+- IMX219 (ör. Raspberry Pi Camera v2) T3 tarafından resmi destekleniyor ama
+  overlay'i uEnv.txt'ye eklemek gerekiyor; jüri kartında ek adım demek.
+- USB (UVC) kamera birinci tercih: ayar gerektirmez. TI'nin doğruladığı
+  modeller: Logitech C270, C920.
+- Forumda sorulacak: CSI kamera için overlay eklemek serbest mi, yoksa USB
+  kamera mı öneriliyor?
+
+6. KAMERA KARARI
+------------------------------------------------------------------------------
+Karar: USB (UVC) kamera; CSI yoluna girilmeyecek.
+Seçilen (yüksek olasılık): Everest SC-HD03 — 1080p, 2 MP, USB 2.0, dahili
+mikrofon, tripod, 24 ay garanti.
+- Satıcı (smallman.com.tr) desteklenen işletim sistemi olarak "Linux kernel
+  2.6.26 ve üzeri" yazıyor. 2.6.26, uvcvideo sürücüsünün çekirdeğe girdiği
+  sürüm; yani kamera UVC. Kartın çekirdeği 6.x, sorun yok.
+- Görüş açısı belirtilmemiş (bu sınıfta genelde 60-80°).
+- Gelince geliştirme bilgisayarında teyit:
+    sudo dmesg | grep -i uvc        # "uvcvideo" görünmeli
+    v4l2-ctl --list-formats-ext     # 1920x1080 ve MJPG görünmeli
+- İkinci el alınırsa: lens çiziği, kablo sağlamlığı, çalışır video iste;
+  güvenli ödemeli platform tercih et. Fiyat farkı azsa yenisi daha mantıklı.
+
+7. DEĞERLENDİRME SÜRECİ (olcum/README.md + docs: evaluation, test-set-formats)
+------------------------------------------------------------------------------
+Üç ayak:
+a) Otomatik ölçüm: Jüri repoyu kendi kartında calistir.py ile kurar
+   (internet açık, her adım en fazla 1 saat), degerlendir.sh'ı internetsiz,
+   root olarak, en fazla 30 dk çalıştırır; sonuc.json okunur.
+b) Demo videosu: 30-90 sn, kesintisiz, kurgusuz, kartta gerçek zamanlı,
+   gerçek ortamda. Kart ve düzenek görünmeli. Test verisinin eğitimde avantaj
+   sağlamadığını göstermeli (görülmemiş sahnede çalışmalı). YouTube, liste
+   dışı/herkese açık. -> Kamera ve cikarim.py bunun için şart.
+c) README: metrik seçimi ve gerekçesi; tekrarlanabilir kurulum/çalıştırma.
+- Doğruluk odaklı modelde hız (FPS, gecikme) "ikincil referans". Önce doğruluk.
+
+Test setini BİZ hazırlıyoruz:
+- En fazla 500 örnek önerilir; eğitim verisi asla girmez.
+- test-seti/siniflar.txt (satır sırası = sınıf no, 0'dan), goruntuler/*.jpg,
+  etiketler/*.txt (YOLO: sinif_no x y w h, 0-1 arası; nesne yoksa boş dosya).
+- Dosya adı: küçük harf, rakam, tire, alt çizgi; eşleşenler aynı ad.
+- Kendi çektiğimiz saha fotoğraflarını da eklemek güvenilirliği artırır.
+
+Bilinmeyenler: puan ağırlıkları, sıralama/eşitlik kuralı, final içeriği.
+Takvim: değerlendirme 21-26 Ara, finalistler 27 Ara, final teslim 21 Oca 2027,
+Final Günü 23 Oca 2027.
+
+8. PROJE KARARI: İÇ MEKÂN TARİF RAPORU (önceki planların yerine geçer)
+------------------------------------------------------------------------------
+Bırakılanlar: "yol ve saha engeli tespiti" (Kaggle AR Traffic Objects, 6 sınıf)
+ve ara fikir olan "labirentte yol bulma". Bu dosyadaki eski "Sıradaki işler"
+listelerinde geçen trafik verisi ve veri seti kararı maddeleri artık geçersiz.
+
+Fikir: Kart + USB kamera + powerbank vücuda takılı, tek katlı iç mekânda
+(ör. kütüphane) yürünür. Nesneler gerçek zamanlı tespit edilir, kartın IMU'su
+(ICM-20948) ile adımlar ve dönüşler izlenir, sonunda yol tarifi + kaba kroki
+raporu üretilir. Mesafe: adım sayma x adım boyu; dönüş: jiroskop; boyut/uzaklık:
+pinhole + nesne boy tablosu (kaba). Manyetometre kullanılmaz.
+
+Aşamalar (her biri tek başına teslim edilebilir):
+1. Tespit: kütüphane videoları -> kare -> etiket -> YOLOX-nano-lite ince ayar
+   -> TIDL -> cikarim.py + degerlendir.sh + test seti. İlk kaba modeli
+   erkenden uçtan uca karta taşı.
+2. Yol izi (IMU): adım + dönüş.
+3. Nesneleri yola yerleştirme: sağ/sol/önde, kaba uzaklık/boyut, takip.
+4. Rapor ve kroki.
+Not: Fine-tuning yalnızca tespiti geliştirir; 2-4 ayrı koddur, yeniden eğitim
+gerektirmez. Ezber riskine karşı test seti farklı gün/bölüm/mekândan.
+
+Taslak sınıflar: kapi, merdiven, sandalye, masa, kitaplik, priz, tablo.
+En büyük teknik risk: IMU'nun Linux'ta okunması (docs/kapsam-sorulari.md D1).
+
+Güncellenen dosyalar: CLAUDE.md (proje tanımı, aşamalı plan, model/sınıf/veri),
+README.md (problem, düzenek, model, veri), src/degerlendir.py (taslak sınıf
+listesi), docs/kapsam-sorulari.md (yeni: 44 kapsam sorusu).
+
+Sıradaki işler:
+- docs/kapsam-sorulari.md cevaplanacak (önce D1, B1, F1, J4).
+- Kütüphane çekimi için çekim yönergesi hazırlanacak.

@@ -7,8 +7,12 @@
 #
 # Durum (2026-12-03, uzak kart o1-03, Desktop imaj, Edge AI paketi KURULU DEĞİLKEN):
 # Python 3.10.12; cv2 ve onnxruntime yok (numpy ayrıca denenmedi). Bu, paket kurulmadan önceki
-# temiz imajdır; referans ortamı göstermez. Edge AI paketinin bunları getirip getirmediği,
-# t3-gem-o1-edgeai kurulduktan sonra aşağıdaki komutla doğrulanacak. O zamana kadar buraya paket eklenmez.
+# temiz imajdır; referans ortamı göstermez.
+#
+# Durum (2026-12-04, uzak kart o1-01, t3-gem-o1-edgeai 11.0-3 KURULDUKTAN ve reboot sonrası):
+# Edge AI ortamında numpy 1.26.4, cv2 4.5.4, onnxruntime 1.15.0 hazır geliyor; providerlar
+# TIDLExecutionProvider, TIDLCompilationProvider, CPUExecutionProvider. Bu üçü yazılmaz.
+# PyYAML (yaml) henüz denenmedi; aşağıdaki komutla doğrulanacak.
 #
 # Doğrulama (kartta, root olarak, Edge AI ortamı yüklüyken):
 #   sudo bash -c 'source /opt/t3-edgeai-env && python3 -c "import numpy, cv2, onnxruntime, yaml; print(numpy.__version__, cv2.__version__, onnxruntime.__version__, onnxruntime.get_available_providers())"'

@@ -1,15 +1,19 @@
-# Otonom Kara Aracı İçin Gerçek Zamanlı Yol ve Saha Engeli Tespiti
+# İç Mekân Tarif Raporu: Kamera ve IMU ile Kart Üzerinde Bina İçi Tarif
 
-T3 Gemstone O1 üzerinde YOLOX-nano-lite modeli kullanarak otonom kara araçları ve mobil robotlar için gerçek zamanlı yol ve saha engeli tespiti yapan uçta yapay zekâ (Edge AI) sistemi.
+T3 Gemstone O1 üzerinde YOLOX-nano-lite ile iç mekân nesnelerini gerçek zamanlı tespit eden, kartın yerleşik IMU'su ile yürünen yolu izleyen ve yürüyüş sonunda yol tarifi ile kaba kroki içeren bir rapor üreten uçta yapay zekâ (Edge AI) sistemi.
 
 ## Problem ve kullanım senaryosu
 
-Otonom kara araçları (İKA) ve mobil robotların saha operasyonlarında trafik konisi, yol dubası, bariyer ve çit gibi statik engelleri milisaniyeler içinde algılaması gerekir. Saha ortamlarında ağ bağlantısının kesintili olması ve yüksek çözünürlüklü kamera görüntülerinin buluta aktarılmasının yaratacağı ağ gecikmesi (latency) çarpışma riskini artırır. Bu nedenle görüntü işleme ve çıkarım süreci harici sunuculara ihtiyaç duymadan, düşük güç tüketimi ve yüksek hız sunan T3 Gemstone O1 (TI AM67A - TIDL) üzerinde tamamen yerel olarak çalıştırılmaktadır.
+Bir binayı (ör. kütüphane) ilk kez gezen biri için "girişten ~3 m yürü, sağa dön; sağda bir masa ve 6 sandalye, solda kitaplık var" gibi bir tarif çıkarmak hedeflenir. Kart, kamera ve powerbank vücuda takılı halde tek katlı bir iç mekânda yürünür. Sistem yürüyüş boyunca kameradan nesneleri tespit eder, kartın IMU'su ile adımları ve dönüşleri izler; yürüyüş bitince yol tarifi ve kuş bakışı kaba kroki içeren bir rapor üretir. Bina içinde ağ bağlantısına güvenilemeyeceği ve görüntülerin dışarı gönderilmesi gizlilik sorunu yaratacağı için tüm işlem T3 Gemstone O1 (TI AM67A - TIDL) üzerinde yerel olarak yapılır.
+
+Proje aşamalı geliştirilir: (1) nesne tespiti, (2) IMU ile yol izi, (3) nesnelerin yola yerleştirilmesi ve kaba uzaklık/boyut, (4) rapor ve kroki. *[Tamamlanan aşamalar teslimde güncellenecek]*
 
 ## Donanım düzeneği
 
 - **İşlemci Kartı:** T3 Gemstone O1 (TI AM67A)
-- **Görüntü Sensörü:** USB Kamera (UVC uyumlu, USB bağlantısı) — *[Kart ulaştığında kullanılan tam kamera modeli eklenecek]*
+- **Görüntü Sensörü:** USB kamera, Everest SC-HD03 (1080p, UVC)
+- **Hareket Sensörü:** Kart üzerindeki InvenSense ICM-20948 (ivmeölçer, jiroskop, manyetometre)
+- **Güç:** Powerbank *[model eklenecek]*
 
 ![Düzenek](docs/duzenek.jpg)
 
@@ -35,10 +39,10 @@ sudo python3 olcum/calistir.py --takim ciceo
 - **Mimari:** YOLOX-nano-lite (Texas Instruments'ın TIDL için uyarladığı YOLOX-nano: aktivasyonlar ReLU, depthwise yerine normal evrişim), giriş boyutu 416×416 RGB
 - **Model biçimi:** ONNX (TIDL 11.0 derlenmiş artefaktlar ile)
 - **Model dosyaları:** `model/` klasörü altında barındırılmaktadır.
-- **Görev türü:** Nesne tespiti (6 sınıf: `cone`, `delineator`, `jersey barrier`, `curve mirror`, `transformer box`, `fence`)
-- **Başarım metriği ve gerekçesi:** `mAP@0.5`; otonom araç navigasyonunda engellerin hem doğru sınıflandırılmasını hem de konumlarının (bounding box) yüksek örtüşme oranıyla tespit edilmesini tek metrikte ölçtüğü için tercih edilmiştir.
-- **Eğitim verisi:** Kaggle *AR Traffic Objects* veri seti (toplam ~2.83 GB, YOLO `.txt` etiket biçimi, lisans: `CDLA-Sharing-1.0` — `[https://cdla.io/sharing-1-0/](https://cdla.io/sharing-1-0/)`). Eğitim ve doğrulama alt kümeleri kullanılmıştır.
-- **Test verisi:** *AR Traffic Objects* veri setinin gerçek saha görüntülerinden (`test_real_files`) ayrılan ve model eğitiminde hiçbir aşamada kullanılmayan izole alt küme (`test-seti/` klasörü altında YOLO formatında).
+- **Görev türü:** Nesne tespiti (sınıflar taslak: `kapi`, `merdiven`, `sandalye`, `masa`, `kitaplik`, `priz`, `tablo`) *[kesinleşince güncellenecek]*
+- **Başarım metriği ve gerekçesi:** `mAP@0.5`; raporun doğruluğu, nesnelerin hem doğru sınıflandırılmasına hem de konumlarının (bounding box) doğru bulunmasına bağlı olduğu için ikisini tek metrikte ölçen mAP@0.5 seçilmiştir. Yol izi için ek metrikler (`ek_metrikler`): önceden ölçülmüş bir rotada mesafe hatası (%), dönüş açısı hatası (°) ve nesne sayım doğruluğu. *[Ek metrikler ilgili aşamalar tamamlanınca eklenecek]*
+- **Eğitim verisi:** Kendi çektiğimiz iç mekân videolarından ayıklanan ve elle etiketlenen kareler (YOLO `.txt`). *[Kullanılırsa açık lisanslı ek veri setleri ve lisansları eklenecek]*
+- **Test verisi:** Eğitimde hiçbir aşamada kullanılmayan, farklı bir gün/bölüm ya da mekânda çekilmiş en fazla 500 görüntü (`test-seti/` altında YOLO biçiminde).
 - **Eğitim süreci:** COCO üzerinde önceden eğitilmiş YOLOX-nano-lite ağırlıkları üzerinden ince ayar (*fine-tuning*) yapılmıştır. Eğitim, GPU'lu bir geliştirme bilgisayarında TI'nin [edgeai-mmdetection](https://github.com/TexasInstruments/edgeai-tensorlab/tree/main/edgeai-mmdetection) aracıyla yapılır (ortam kurulumu: `training/egitim_ortami_kur.sh`); veri hazırlama, eğitim ve ONNX dışa aktarma betikleri `training/` klasörü altındadır.
 - **Hızlandırıcıya derleme:** PyTorch modeli ONNX formatına aktarılmış, kalibrasyon alt kümesi kullanılarak TI Edge AI / TIDL 11.0 araç zinciri ile INT8 kuantizasyon uygulanıp C7x/MMA hızlandırıcısına derlenmiştir.
 - **Hızlandırıcıda / CPU da çalışan kısım:** Evrişimli omurga (CSPDarknet) ve özellik piramidi (PAFPN) katmanları TIDL hızlandırıcısında (C7x DSP + MMA), görüntü ön işleme ve NMS (Non-Maximum Suppression) son işlemleri CPU üzerinde çalışmaktadır.
@@ -74,7 +78,6 @@ Kod iskeleti oluşturma, veri bölme betikleri ve dokümantasyon düzenleme sür
 - **Danışman:** Yok
 - **Lisans:** Bu repodaki çalışmalar referans repodaki lisans koşullarına tabidir; [LICENSE](LICENSE) dosyasına bakın.
 - **Üçüncü taraf model, veri seti ve kütüphaneler:**
-  - *AR Traffic Objects* Veri Seti (Kaggle) — Lisans: CDLA-Sharing-1.0
   - *YOLOX* (Megvii) — Lisans: Apache-2.0
   - *edgeai-tensorlab* (Texas Instruments; edgeai-mmdetection, edgeai-modeloptimization, YOLOX-nano-lite) — Lisans: BSD-3-Clause; dayandığı *mmdetection* (OpenMMLab) — Lisans: Apache-2.0
   - *OpenCV, NumPy, ONNX Runtime* — Lisans: Apache-2.0 / BSD-3-Clause

@@ -1,7 +1,24 @@
 # Proje: T3 Gemstone Challenge · Edge AI — takım "ciceo"
 
-Otonom kara araçları için gerçek zamanlı yol ve saha engeli tespiti. Çıkarım tamamen T3 Gemstone O1
-kartında yapılır; harici hızlandırıcı, uzak sunucu ya da bulut kullanılamaz.
+İç Mekân Tarif Raporu: kart + USB kamera + powerbank vücuda takılı, tek katlı bir iç mekânda
+(ör. kütüphane) yürünür; sistem nesneleri gerçek zamanlı tespit eder, kartın IMU'su (ICM-20948) ile
+yürünen yolu izler, sonunda yol tarifi ve kaba kroki içeren bir rapor üretir. Çıkarım tamamen T3
+Gemstone O1 kartında yapılır; harici hızlandırıcı, uzak sunucu ya da bulut kullanılamaz.
+(Önceki fikir "yol ve saha engeli tespiti" 2026-12-04'te bırakıldı.)
+
+## Aşamalı plan (2026-12-04, güncel)
+Her aşama kendi başına teslim edilebilir olmalı; zaman yetmezse son tamamlanan aşama teslim edilir.
+1. **Tespit** (yarışmanın asgari şartı): kütüphane videolarından veri → etiketleme → YOLOX-nano-lite
+   ince ayar → TIDL derleme → kartta `cikarim.py` (canlı) + `degerlendir.sh` (mAP) + test seti.
+   İlk kaba modeli erkenden uçtan uca karta taşı; doğruluğu sonra artır.
+2. **Yol izi (IMU):** adım sayma (ivmeölçer tepe tespiti × adım boyu) + dönüş (jiroskop).
+3. **Nesneleri yola yerleştirme:** sağ/sol/önde, kaba uzaklık ve boyut (pinhole + nesne boy
+   tablosu), aynı nesneyi tekrar saymamak için takip.
+4. **Rapor ve kroki:** şablonla metin + kuş bakışı çizim.
+- Fine-tuning yalnızca tespit modelini geliştirir; 2–4. aşamalar modelin yanında ayrı koddur,
+  modeli yeniden eğitmez.
+- Ezber riskine dikkat: test seti farklı gün/bölüm/mekândan; eğitime açık veri setleri de katılabilir.
+- Kapsam soruları ve cevapları: `docs/kapsam-sorulari.md` (sınıflar, mekân vb. orada kesinleşir).
 
 ## Kapsam
 - Yalnızca `takimlar/ciceo/` altında değişiklik yap. `sablon/`, `olcum/`, `.github/` ve repo kökündeki
@@ -31,8 +48,12 @@ Bağlantı bilgileri (adres, port, kullanıcı adı) şartname gereği repoya ya
 - Her randevuda kurulum yeniden yapılır: `sudo apt update && sudo apt install t3-gem-o1-edgeai`,
   sonra `sudo reboot`. Yetkiliye göre (forum 984) bu kural ihlali değildir; overlay'i paket ekler.
 - `/boot/uEnv.txt`'ye **elle** dokunma: yasak. Paket overlay'i eklemediyse dur, kullanıcıya bildir.
-- Reboot sonrası kurulumun kalıp kalmadığı henüz doğrulanmadı (kartta `fresh_root` var). Doğrulanınca
-  burayı güncelle.
+- Reboot sonrası kurulum **kalıyor** (o1-01, 2026-12-04): paketler, `/opt/t3-edgeai-env` ve `~/`
+  yerinde; iki C7x DSP (`7e000000.dsp`, `7e200000.dsp`) `running`, `TIDLExecutionProvider` var.
+  `t3-lab.conf`'taki `fresh_root=yes` randevu içi reboot'ta kökü sıfırlamadı. `/boot` ayrı vfat bölüm
+  (`mmcblk0p1`), kök btrfs `/@t3/active`. Yardımcılar: `~/durum.sh` (durum dökümü), `~/kur.sh` (kurulum).
+- Kurulum sonrası referans sürümler: `t3-gem-o1-edgeai 11.0-3`, `arm-tidl-j722s 11.0.0-2`,
+  `t3-onnxruntime 1.15.0-3`; ortamda numpy 1.26.4, cv2 4.5.4, onnxruntime 1.15.0.
 - `/home` randevular arasında korunur (en fazla 2 GB); dışındaki her şey randevu sonunda silinir.
   Kalıcı betik ve notlar `~/` altına. Son 5 dakikada erişim kapanır. Haftalık kota 80 saat.
 - Oturum ekranı kaydedilir: kullanıcıya kartta token/şifre yazdıracak bir adım önerme.
@@ -40,10 +61,13 @@ Bağlantı bilgileri (adres, port, kullanıcı adı) şartname gereği repoya ya
   v2026.1 + t3-gem-o1-edgeai 11.0 kurulu bir kartta (kendi kartımız ya da istenirse hazır kart).
 
 ## Model ve metrik
-- YOLOX-nano-lite (TI), giriş 416×416, 6 sınıf (sıra önemli):
-  `cone, delineator, jersey barrier, curve mirror, transformer box, fence`
-- Veri: Kaggle AR Traffic Objects (YOLO txt etiketleri). Test seti `test_real_files`'tan ayrılır;
-  test-seti/ görüntüleri eğitimde **asla** kullanılmaz.
+- YOLOX-nano-lite (TI), giriş 416×416. Daha uygun bir TI modeli bulunursa değişebilir
+  (`docs/kapsam-sorulari.md` I1).
+- Sınıflar **taslak** (sıra önemli, kesinleşmedi): `kapi, merdiven, sandalye, masa, kitaplik, priz, tablo`
+- Veri: kendi kütüphane çekimlerimiz (videodan kare) + varsa açık lisanslı veri setleri; YOLO txt
+  etiket. test-seti/ görüntüleri eğitimde **asla** kullanılmaz; en fazla 500 örnek.
+- Sensörler: USB kamera (Everest SC-HD03) + kart üstü ICM-20948 IMU (Linux'ta okunabildiği henüz
+  doğrulanmadı: en büyük teknik risk).
 - Metrik: mAP@0.5. `sonuc.json` biçimi `olcum/README.md`'deki gibidir.
 - Eğitim: TI edgeai-tensorlab (`~/edgeai-tensorlab`, edgeai-mmdetection), conda ortamı `ti-mmdet`
   (Python 3.10, torch 2.4.0+cu121, mmcv 2.2.0). Kurulum: `training/egitim_ortami_kur.sh`.
@@ -53,7 +77,10 @@ Bağlantı bilgileri (adres, port, kullanıcı adı) şartname gereği repoya ya
 
 ## Klasör yapısı
 - `src/degerlendir.py`: test-seti üzerinde mAP@0.5, gecikme, FPS ölçer; sonuc.json yazar.
-- `src/cikarim.py` (yazılacak): kameradan canlı tespit uygulaması.
+- `src/cikarim.py` (yazılacak, **zorunlu**: şartname en az bir çevre birimi istiyor): kameradan
+  canlı tespit. Girdi `--kaynak` ile video dosyası ya da kamera (cv2.VideoCapture); kart gelene kadar
+  kendi çektiğimiz H.264 videolarla test edilir, sonra USB kamera bağlanır.
+  Kamera: USB (UVC), büyük olasılıkla Everest SC-HD03 (1080p). CSI yolu kullanılmaz.
 - `training/`: veri hazırlama, eğitim, ONNX dışa aktarma ve TIDL derleme betikleri.
 - `degerlendir.sh`: jürinin çalıştırdığı giriş noktası.
 
@@ -69,3 +96,4 @@ Bağlantı bilgileri (adres, port, kullanıcı adı) şartname gereği repoya ya
 - Kod yorumları, README ve kullanıcıya yazılan mesajlar Türkçe.
 - Model dosyaları, veri setleri ve 100 MB üstü dosyalar repoya eklenmez.
 - Gizli bilgi (token, şifre) repoya yazılmaz.
+- her gunun oturum sonunda kaynak dosyasında bulunan tumNotlar.txt belgesinin icine o gun yapılan isleri ozet olacak sekilde not alırız ve bir tarih etiketi basarız.
