@@ -63,11 +63,19 @@ Bağlantı bilgileri (adres, port, kullanıcı adı) şartname gereği repoya ya
 ## Model ve metrik
 - YOLOX-nano-lite (TI), giriş 416×416. Daha uygun bir TI modeli bulunursa değişebilir
   (`docs/kapsam-sorulari.md` I1).
-- Sınıflar **taslak** (sıra önemli, kesinleşmedi): `kapi, merdiven, sandalye, masa, kitaplik, priz, tablo`
+- `configs_edgeailite/yolox/` altında tüm lite boylar hazır (femto, pico, nano, tiny, s, m, l, x);
+  boy değiştirmek yalnızca config değişikliği, `ti-mmdet` ortamı aynı kalır.
+- Geliştirme GPU'su: RTX 4050 Laptop, 6 GB (s-lite 640 küçük batch ile sığar).
+- Model boyu kararı (2026-12-04, onaylandı): ilk uçtan uca tur nano-lite 416; veri hazır olunca aynı
+  veriyle s-lite (gerekirse tiny-lite) eğitilip kartta karşılaştırılır. Seçim: ≥10 FPS'yi koruyanlar
+  arasında mAP@0.5'i en yüksek olan.
+- Sınıflar (2026-12-04 kararı, 18 sınıf, sıra = sınıf no): tek kaynak `test-seti/siniflar.txt`;
+  `src/degerlendir.py` içindeki `SINIFLAR` aynı sırada tutulur. Mekân: kütüphane. Şimdilik çıkarılanlar
+  (zor ya da hazır verisi yok): pillar, exit_sign, service_desk, clock, book.
 - Veri: kendi kütüphane çekimlerimiz (videodan kare) + varsa açık lisanslı veri setleri; YOLO txt
   etiket. test-seti/ görüntüleri eğitimde **asla** kullanılmaz; en fazla 500 örnek.
-- Sensörler: USB kamera (Everest SC-HD03) + kart üstü ICM-20948 IMU (Linux'ta okunabildiği henüz
-  doğrulanmadı: en büyük teknik risk).
+- Sensörler: USB kamera (Everest SC-HD03) + kart üstü ICM-20948 IMU (Linux'ta okunabildiği kullanıcı
+  tarafından kartta doğrulandı, 2026-12-04).
 - Metrik: mAP@0.5. `sonuc.json` biçimi `olcum/README.md`'deki gibidir.
 - Eğitim: TI edgeai-tensorlab (`~/edgeai-tensorlab`, edgeai-mmdetection), conda ortamı `ti-mmdet`
   (Python 3.10, torch 2.4.0+cu121, mmcv 2.2.0). Kurulum: `training/egitim_ortami_kur.sh`.

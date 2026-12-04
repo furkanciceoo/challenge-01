@@ -6,16 +6,26 @@ import time
 import cv2
 import numpy as np
 
-# TASLAK sınıf listesi (iç mekân planı, 2026-12-04); kesinleşince test-seti/siniflar.txt ile aynı
-# sırada güncellenecek.
+# Sınıf listesi (2026-12-04 kararı, 18 sınıf); test-seti/siniflar.txt ile aynı sırada olmalı.
 SINIFLAR = [
-    "kapi",
-    "merdiven",
-    "sandalye",
-    "masa",
-    "kitaplik",
-    "priz",
-    "tablo",
+    "door",
+    "stairs",
+    "elevator",
+    "window",
+    "bookshelf",
+    "table",
+    "chair",
+    "sofa",
+    "locker",
+    "monitor",
+    "printer",
+    "radiator",
+    "water_dispenser",
+    "fire_extinguisher",
+    "trash_can",
+    "notice_board",
+    "painting",
+    "potted_plant",
 ]
 
 

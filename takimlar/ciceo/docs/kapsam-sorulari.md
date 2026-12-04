@@ -34,7 +34,7 @@ Cevap:
 **B1. 🧭 Hangi mekân?**
 Kütüphane, okul koridoru, ev ya da ofis gibi.
 Neden önemli: Veri toplamak için oraya defalarca gitmek gerekecek. İzin, kalabalık ve çekim kısıtı var mı?
-Cevap:
+Cevap: Kütüphane (başlangıç mekânı). (2026-12-04)
 
 **B2. 🧭 Tek kat mı? Merdiven yalnızca tespit mi edilecek, yoksa çıkılacak mı?**
 Neden önemli: Kat değiştirmek yükseklik takibi gerektirir. Kartta barometre yok.
@@ -85,7 +85,7 @@ Cevap:
 Kartta çalıştırılacak komutlar: `ls /sys/bus/iio/devices/`, `cat /sys/bus/iio/devices/*/name`,
 `ls /dev/i2c-*`. Ayrıca T3 dokümanlarında "IMU", "ICM-20948" ve "iio" diye aratın.
 Neden önemli: **Proje için en büyük teknik risk bu.** Sensör okunamazsa mesafe ve dönüş bilgisi olmaz.
-Cevap:
+Cevap: Evet, kartta okunabildiği kullanıcı tarafından test edildi. (2026-12-04) Okuma yolu (iio / i2c) not edilecek.
 
 **D2. 🔍 IMU'dan saniyede kaç örnek alınabiliyor?**
 Adım tespiti için en az 50 Hz gerekir.
@@ -136,7 +136,7 @@ Cevap:
 
 **F1. 🧭 Hangi sınıflar tespit edilecek? Sıralama önemli.**
 Taslak: `kapi, merdiven, sandalye, masa, kitaplik, priz, tablo`. 6–8 sınıf önerilir.
-Cevap:
+Cevap: 18 sınıf, sıra = sınıf no (0'dan): door, stairs, elevator, window, bookshelf, table, chair, sofa, locker, monitor, printer, radiator, water_dispenser, fire_extinguisher, trash_can, notice_board, painting, potted_plant. Kaynak: `test-seti/siniflar.txt`. Zor/hazır verisi olmayan pillar, exit_sign, service_desk, clock, book şimdilik çıkarıldı; ilk eğitimden sonra yeniden değerlendirilebilir. (2026-12-04)
 
 **F2. 🔍 Bu sınıflar için hazır ve açık lisanslı veri setleri var mı?**
 Kaggle, Roboflow Universe, Open Images ve COCO'ya bakılmalı (COCO'da chair ve dining table var).
@@ -150,7 +150,7 @@ Cevap:
 
 **F4. 🧭 Priz gibi küçük nesneler kalsın mı?**
 416×416 girişte uzaktaki priz birkaç piksele düşer, tespit edilmesi zordur.
-Cevap:
+Cevap: Hayır. Priz, exit_sign, clock ve book çıkarıldı. (2026-12-04)
 
 **F5. 🧭 Test seti nereden çekilecek?**
 Eğitimde hiç kullanılmamış bir mekândan ya da günden olmalı. En fazla 500 görüntü.

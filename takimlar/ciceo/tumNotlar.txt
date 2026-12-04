@@ -293,3 +293,25 @@ listesi), docs/kapsam-sorulari.md (yeni: 44 kapsam sorusu).
 Sıradaki işler:
 - docs/kapsam-sorulari.md cevaplanacak (önce D1, B1, F1, J4).
 - Kütüphane çekimi için çekim yönergesi hazırlanacak.
+
+9. MODEL BOYU DEĞERLENDİRMESİ
+------------------------------------------------------------------------------
+Geliştirme bilgisayarında kontrol edildi:
+- TI eğitim aracında tüm YOLOX lite boyları hazır:
+  femto, pico, nano, tiny, s, m, l, x
+  (~/edgeai-tensorlab/edgeai-mmdetection/configs_edgeailite/yolox/).
+  Kurulu ti-mmdet ortamı aynen kullanılır; yalnızca config dosyası değişir.
+- GPU: NVIDIA RTX 4050 Laptop, 6 GB. s-lite'ı 640'ta küçük batch ile
+  eğitmeye yeter; eğitim nano'ya göre birkaç kat uzun sürer ama veri küçük
+  olacağı için saatler mertebesinde kalır.
+
+Gemini'den gelen (doğrulanmamış, yaklaşık) AM67A rakamları:
+- yolox-nano-lite 416: ~11 ms model çıkarımı (~90 FPS).
+- yolox-s-lite 640: ~30 FPS. TI pretrained: od-8200 (nano), od-8220 (s).
+İhtiyaç: yürüme hızında ~10 FPS; hız "ikincil referans". Hızlandırıcı yalnızca
+tespite ayrılabilir (IMU/rapor/kroki CPU'da). Priz gibi küçük nesneler için
+nano-lite 416 zayıf kalabilir.
+
+Öneri (2026-12-04 ONAYLANDI): İlk uçtan uca tur nano-lite ile; veri hazır olunca aynı
+veriyle s-lite (gerekirse tiny-lite) da eğitilip kartta karşılaştırılır.
+Seçim kuralı: >=10 FPS'yi koruyanlar arasında mAP'i en yüksek olan.
