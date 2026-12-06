@@ -40,8 +40,10 @@ Her aşama kendi başına teslim edilebilir olmalı; zaman yetmezse son tamamlan
   Ağırlık: `~/egitim/calismalar/nano_v1/best_coco_bbox_mAP_50_epoch_60.pth`.
 - `nano_v1` ONNX'e aktarıldı ve doğrulandı: onnxruntime ile val mAP@0.5 0.5723 (PyTorch 0.573).
   Dosyalar `~/egitim/aktarim/nano_v1/` (`.onnx`, `.prototxt`, `sha256.txt`, `dogrulama.txt`).
-- TIDL derleme ortamı kuruldu ve doğrulandı; derleme betiği (`training/tidl_derle.py`) henüz yok.
-- Sıradaki: `nano_v1` → TIDL derleme (`training/tidl_derle.py`) → uzak kartta çalıştırma.
+- `nano_v1` TIDL ile derlendi (`~/egitim/aktarim/nano_v1/tidl/`): 269 düğümün hepsi C7x'te, CPU'ya
+  düşen katman yok, tek alt grafik. PC benzetiminde INT8 kaybı yok denecek kadar az (50 val görüntüsü,
+  eşik 0.05: float 0.557, INT8 0.555).
+- Sıradaki: derlenmiş modeli uzak kartta çalıştırma (hız + doğruluk).
 - Henüz yapılmadı: kendi kütüphane çekimlerimiz, test seti, `src/cikarim.py`, `degerlendir.sh`
   doldurulması, `model/indir.txt`.
 
@@ -82,7 +84,13 @@ Sıra (betikler `training/` altında):
 4. `onnx_aktar.sh <ckpt.pth>` → `~/egitim/aktarim/<ad>/` (`.onnx` + `.prototxt` + `sha256.txt`)
 5. `onnx_dogrula.py --model <onnx> --adet 0`: `tidl` ortamıyla çalışır (`ti-mmdet`'te onnxruntime
    yok); ONNX'in val mAP@0.5'i eğitim logundakine yakın çıkmalı
-6. `tidl_derle.py` (yazılacak) → kart için derlenmiş model
+6. `tidl_derle.py <aktarim_dizini>` (`tidl` ortamı, ~9 dk) → `<aktarim>/tidl/artifacts/` (kart için)
+7. `onnx_dogrula.py --model <tidl>/model.onnx --artifacts <tidl>/artifacts --adet 50`: INT8 doğruluğu
+   (PC benzetimi, ~1 sn/görüntü)
+- TIDL betikleri `LD_LIBRARY_PATH`/`TIDL_TOOLS_PATH`'i kendileri ayarlar (`training/tidl_ortak.py`).
+- Güven eşiği: `.prototxt`'teki `confidence_threshold`'un altındaki kutular TIDL'den hiç gelmez.
+  `tidl_derle.py --guven-esigi` (varsayılan 0.05) mAP için düşük tutar (0.3'te mAP 0.57 → 0.44 düşüyordu);
+  canlı gösterimde `cikarim.py` kendi eşiğini ayrıca uygular.
 - ONNX IR sürümü: kart ve TIDL araçları onnxruntime 1.15 (en çok IR 9). `onnx_aktar.sh` IR'yi 8'e indirir;
   ONNX'i başka yoldan üretirsen IR ≤ 9 ve opset ≤ 17 olduğunu kontrol et.
 - Uzun işler arka planda çalıştırılır, çıktı `~/egitim/loglar/` ya da çalışma klasörüne `tee` ile yazılır.

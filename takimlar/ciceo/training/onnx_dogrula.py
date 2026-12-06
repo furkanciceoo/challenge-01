@@ -7,6 +7,12 @@ Kullanım:
   python training/onnx_dogrula.py --model ~/egitim/aktarim/deneme_2epok/yolox_nano_lite_ciceo.onnx \
       --veri ~/veri --adet 500
 
+Derlenmiş TIDL modelini PC'de benzetimle (INT8) ölçmek için, tidl ortamıyla:
+  ~/miniconda3/envs/tidl/bin/python training/onnx_dogrula.py \
+      --model ~/egitim/aktarim/nano_v1/tidl/model.onnx --artifacts ~/egitim/aktarim/nano_v1/tidl/artifacts
+Benzetim yavaştır; --adet ile sınırlayın. TIDL çıktısında güven eşiği .prototxt'teki
+confidence_threshold'dur, bunun altındaki kutular hiç gelmez (mAP'ı biraz düşürür).
+
 Model girişi: 1x3x416x416, ham BGR 0-255 (normalizasyon yok), oran korunarak küçültülür,
 sağ/alt 114 ile doldurulur. Çıktı: dets (1xNx5: x1 y1 x2 y2 skor, giriş koordinatı), labels (1xN).
 """
@@ -39,12 +45,25 @@ def main():
     ap.add_argument("--veri", default=os.path.expanduser("~/veri"))
     ap.add_argument("--adet", type=int, default=500, help="kaç val görüntüsü (0 = hepsi)")
     ap.add_argument("--esik", type=float, default=0.01, help="mAP için en düşük skor")
+    ap.add_argument("--artifacts", help="TIDL artefakt klasörü: verilirse TIDL benzetimiyle (INT8) çalışır")
     args = ap.parse_args()
+    if args.artifacts:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from tidl_ortak import ortami_hazirla
+        ortami_hazirla()  # gerekirse ortam değişkenlerini ayarlayıp süreci yeniden başlatır
 
     yollar = sorted(glob.glob(os.path.join(args.veri, "images", "val", "*.jpg")))
     if args.adet:
         yollar = yollar[: args.adet]
-    oturum = ort.InferenceSession(os.path.expanduser(args.model), providers=["CPUExecutionProvider"])
+    if args.artifacts:
+        secenekler = {"tidl_tools_path": os.environ["TIDL_TOOLS_PATH"],
+                      "artifacts_folder": os.path.abspath(os.path.expanduser(args.artifacts))}
+        oturum = ort.InferenceSession(os.path.expanduser(args.model),
+                                      providers=["TIDLExecutionProvider", "CPUExecutionProvider"],
+                                      provider_options=[secenekler, {}])
+    else:
+        oturum = ort.InferenceSession(os.path.expanduser(args.model), providers=["CPUExecutionProvider"])
+    print("sağlayıcılar:", oturum.get_providers())
     giris = oturum.get_inputs()[0].name
 
     tahminler, gercekler, sureler = [], [], []
