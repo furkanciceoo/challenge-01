@@ -19,6 +19,7 @@ sağ/alt 114 ile doldurulur. Çıktı: dets (1xNx5: x1 y1 x2 y2 skor, giriş koo
 import argparse
 import glob
 import os
+import platform
 import sys
 import time
 
@@ -47,7 +48,8 @@ def main():
     ap.add_argument("--esik", type=float, default=0.01, help="mAP için en düşük skor")
     ap.add_argument("--artifacts", help="TIDL artefakt klasörü: verilirse TIDL benzetimiyle (INT8) çalışır")
     args = ap.parse_args()
-    if args.artifacts:
+    kartta = platform.machine() == "aarch64"  # kartta gerçek C7x; PC'de TIDL benzetimi
+    if args.artifacts and not kartta:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         from tidl_ortak import ortami_hazirla
         ortami_hazirla()  # gerekirse ortam değişkenlerini ayarlayıp süreci yeniden başlatır
@@ -56,8 +58,9 @@ def main():
     if args.adet:
         yollar = yollar[: args.adet]
     if args.artifacts:
-        secenekler = {"tidl_tools_path": os.environ["TIDL_TOOLS_PATH"],
-                      "artifacts_folder": os.path.abspath(os.path.expanduser(args.artifacts))}
+        secenekler = {"artifacts_folder": os.path.abspath(os.path.expanduser(args.artifacts))}
+        if not kartta:
+            secenekler["tidl_tools_path"] = os.environ["TIDL_TOOLS_PATH"]
         oturum = ort.InferenceSession(os.path.expanduser(args.model),
                                       providers=["TIDLExecutionProvider", "CPUExecutionProvider"],
                                       provider_options=[secenekler, {}])
@@ -65,6 +68,10 @@ def main():
         oturum = ort.InferenceSession(os.path.expanduser(args.model), providers=["CPUExecutionProvider"])
     print("sağlayıcılar:", oturum.get_providers())
     giris = oturum.get_inputs()[0].name
+    # Isınma: ilk çalıştırmalar hızlandırıcının açılışını da içerir, gecikmeye katılmaz.
+    bos = np.full((1, 3, 416, 416), 114, dtype=np.float32)
+    for _ in range(5):
+        oturum.run(None, {giris: bos})
 
     tahminler, gercekler, sureler = [], [], []
     for i, yol in enumerate(yollar):
@@ -83,7 +90,9 @@ def main():
 
     print(f"görüntü: {len(yollar)}  gerçek kutu: {len(gercekler)}  tahmin: {len(tahminler)}")
     print(f"mAP@0.5: {compute_map50(tahminler, gercekler, num_classes=len(SINIFLAR)):.4f}")
-    print(f"CPU gecikme ort: {np.mean(sureler):.1f} ms (yalnızca bilgi; kart değil)")
+    yer = "kart" if kartta else "PC (bilgi amaçlı, kart değil)"
+    print(f"model gecikmesi ({yer}): ort {np.mean(sureler):.1f} ms, medyan {np.median(sureler):.1f} ms, "
+          f"en çok {np.max(sureler):.1f} ms -> ~{1000 / np.mean(sureler):.0f} FPS (yalnızca model; ön işleme hariç)")
 
 
 if __name__ == "__main__":
