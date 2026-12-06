@@ -438,9 +438,26 @@ docs/kapsam-sorulari.md (B1, B2, D1, F1, F4), CLAUDE.md, README.md.
 - training/onnx_dogrula.py: ONNX modelini val setinde onnxruntime (CPU) ile
   çalıştırıp mAP@0.5 ve gecikme ölçer.
 - 2 epoch'luk deneme modeli ile aktarma denendi: ~/egitim/aktarim/deneme_2epok/
-  (onnx 9 MB). nano_v1 henüz aktarılmadı.
+  (onnx 9 MB).
 
-4. TIDL DERLEME ORTAMI KURULUMU
+4. nano_v1 AKTARIMI VE DOĞRULAMA (akşam)
+------------------------------------------------------------------------------
+- Aktarma ~10 saniye sürüyor. Logdaki "unexpected key backbone.stem.conv_in"
+  uyarısı zararsız (eğitimde ön-eğitimli ağırlık yüklenirken de çıkıyordu;
+  eksik ağırlık yok, doğrulama sonucu bunu teyit etti).
+- SORUN: ONNX dosyası IR 10 ile yazılıyordu (ti-mmdet'teki onnx 1.16.1).
+  TIDL araçlarındaki ve karttaki onnxruntime 1.15 en çok IR 9 okuyor:
+  "Unsupported model IR version: 10". Deneme modelinde de vardı, dosya hiç
+  açılmadığı için fark edilmemişti.
+  Çözüm: model opset 17 (ORT 1.15 opset 19'a kadar destekliyor); opset 17'nin
+  resmî IR sürümü 8. onnx_aktar.sh dışa aktarmadan sonra IR'yi 8'e indiriyor
+  (opset > 17 ise hata verip duruyor). deneme_2epok'taki eski onnx hâlâ IR 10.
+- Doğrulama (tidl ortamı, tüm val seti 2.219 görüntü, ~30 sn):
+  ONNX val mAP@0.5 0.5723 <-> eğitim logu 0.573 -> aktarma modeli bozmuyor.
+  CPU gecikmesi 7.9 ms/görüntü (geliştirme makinesi, yalnızca bilgi).
+- Çıktı: ~/egitim/aktarim/nano_v1/ (onnx sha256 d204ad2e...a47af9771)
+
+5. TIDL DERLEME ORTAMI KURULUMU
 ------------------------------------------------------------------------------
 - training/tidl_ortami_kur.sh: edgeai-tidl-tools 11_00_06_00, SOC=am67a, ayrı
   "tidl" conda ortamı (TI araçları numpy 1.23 / onnx 1.14 istiyor, eğitim
@@ -462,17 +479,15 @@ docs/kapsam-sorulari.md (B1, B2, D1, F1, F4), CLAUDE.md, README.md.
   onnx_graphsurgeon 0.3.26; sağlayıcılar TIDLExecutionProvider,
   TIDLCompilationProvider, CPUExecutionProvider. pip check: sorun yok.
 
-5. GÜNCELLENEN / EKLENEN DOSYALAR
+6. GÜNCELLENEN / EKLENEN DOSYALAR
 ------------------------------------------------------------------------------
-training/onnx_aktar.sh (yeni), training/onnx_dogrula.py (yeni),
+training/onnx_aktar.sh (yeni + IR sürümü düzeltmesi), training/onnx_dogrula.py (yeni),
 training/tidl_ortami_kur.sh (yeni + iki düzeltme), CLAUDE.md (baştan
 güncellendi: güncel durum, geliştirme ortamları ve iş hattı eklendi; NMS'in
 artık hızlandırıcıda yapıldığı işlendi; eski ayrıntılar sadeleştirildi).
 
-6. SIRADAKİ İŞLER
+7. SIRADAKİ İŞLER
 ------------------------------------------------------------------------------
-- nano_v1'i ONNX'e aktar, onnx_dogrula.py ile val mAP@0.5'in ~0.57 çıktığını
-  doğrula.
 - training/tidl_derle.py: TIDL derleme (c7x_firmware_version 11_00_00_00,
   kalibrasyon görüntüleri val setinden); CPU'ya düşen katman var mı bak.
 - Derlenen modeli uzak kartta çalıştır: hız (FPS) ve doğruluk.

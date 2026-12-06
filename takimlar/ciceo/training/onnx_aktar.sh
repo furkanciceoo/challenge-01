@@ -38,6 +38,24 @@ cd "$TENSORLAB/edgeai-mmdetection"
 CUDA_VISIBLE_DEVICES="" "$PY" tools/torch2onnx.py "$DEPLOY" "$CONFIG" "$CKPT" "$ORNEK_GORSEL" \
     --work-dir "$CIKTI" --device cpu --simplify 2>&1 | tee "$CIKTI/aktarim.log"
 
+# onnx 1.16 dosyayı IR 10 ile yazıyor; TIDL araçlarındaki ve karttaki onnxruntime 1.15 en çok IR 9
+# okuyabiliyor ("Unsupported model IR version: 10"). Model opset 17 kullanıyor; opset 17'nin resmî
+# IR sürümü 8, IR 10'un tek yeniliği (4-bit tipler) modelde yok. Yalnızca sürüm alanı indirilir.
+"$PY" - "$CIKTI"/*.onnx <<'PYEOF'
+import sys
+import onnx
+for yol in sys.argv[1:]:
+    m = onnx.load(yol)
+    opset = max(o.version for o in m.opset_import if o.domain in ("", "ai.onnx"))
+    if opset > 17:
+        sys.exit(f"HATA: {yol} opset {opset}; IR 8'e indirmek için opset <= 17 olmalı")
+    if m.ir_version > 8:
+        print(f"{yol}: IR {m.ir_version} -> 8 (opset {opset})")
+        m.ir_version = 8
+        onnx.checker.check_model(m)
+        onnx.save(m, yol)
+PYEOF
+
 # Hangi checkpoint'ten üretildiğini kaydet (tekrarlanabilirlik).
 sha256sum "$CKPT" "$CIKTI"/*.onnx > "$CIKTI/sha256.txt"
 ls -la "$CIKTI"

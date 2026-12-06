@@ -38,9 +38,10 @@ Her aşama kendi başına teslim edilebilir olmalı; zaman yetmezse son tamamlan
 - `nano_v1` eğitildi: 60 epoch, val mAP@0.5 **0.573** (mAP 0.361). Son epoch'ta hâlâ yavaşça
   artıyordu. Küçük nesne AP 0.017 (çok zayıf). En zayıf sınıflar: chair, door, potted_plant.
   Ağırlık: `~/egitim/calismalar/nano_v1/best_coco_bbox_mAP_50_epoch_60.pth`.
-- ONNX dışa aktarma çalışıyor (şimdiye kadar yalnızca 2 epoch'luk deneme modeliyle denendi).
+- `nano_v1` ONNX'e aktarıldı ve doğrulandı: onnxruntime ile val mAP@0.5 0.5723 (PyTorch 0.573).
+  Dosyalar `~/egitim/aktarim/nano_v1/` (`.onnx`, `.prototxt`, `sha256.txt`, `dogrulama.txt`).
 - TIDL derleme ortamı kuruldu ve doğrulandı; derleme betiği (`training/tidl_derle.py`) henüz yok.
-- Sıradaki: `nano_v1` → ONNX → `onnx_dogrula.py` → TIDL derleme → uzak kartta çalıştırma.
+- Sıradaki: `nano_v1` → TIDL derleme (`training/tidl_derle.py`) → uzak kartta çalıştırma.
 - Henüz yapılmadı: kendi kütüphane çekimlerimiz, test seti, `src/cikarim.py`, `degerlendir.sh`
   doldurulması, `model/indir.txt`.
 
@@ -79,8 +80,11 @@ Sıra (betikler `training/` altında):
 1. `veri_indir.py` → `~/veri` (YOLO biçimi) · 2. `coco_json_yap.py` → `~/veri/annotations/*.json`
 3. `egitim.sh <ad>` → `~/egitim/calismalar/<ad>/`
 4. `onnx_aktar.sh <ckpt.pth>` → `~/egitim/aktarim/<ad>/` (`.onnx` + `.prototxt` + `sha256.txt`)
-5. `onnx_dogrula.py --model <onnx>`: ONNX'in val mAP@0.5'i eğitim logundakine yakın çıkmalı
+5. `onnx_dogrula.py --model <onnx> --adet 0`: `tidl` ortamıyla çalışır (`ti-mmdet`'te onnxruntime
+   yok); ONNX'in val mAP@0.5'i eğitim logundakine yakın çıkmalı
 6. `tidl_derle.py` (yazılacak) → kart için derlenmiş model
+- ONNX IR sürümü: kart ve TIDL araçları onnxruntime 1.15 (en çok IR 9). `onnx_aktar.sh` IR'yi 8'e indirir;
+  ONNX'i başka yoldan üretirsen IR ≤ 9 ve opset ≤ 17 olduğunu kontrol et.
 - Uzun işler arka planda çalıştırılır, çıktı `~/egitim/loglar/` ya da çalışma klasörüne `tee` ile yazılır.
 - İnternet bağlantısı yavaş ve zaman zaman kopuyor: büyük depoları tam klonlama (seyrek/sığ klon kullan),
   indirme adımlarını yeniden başlatılabilir yaz.
