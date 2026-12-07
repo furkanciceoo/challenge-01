@@ -59,6 +59,8 @@ def main():
     ap.add_argument("--guven-esigi", type=float, default=0.05,
                     help="TIDL'in döndüreceği en düşük kutu skoru (.prototxt confidence_threshold). "
                          "mAP için düşük tutulur; canlı gösterim kendi eşiğini ayrıca uygular.")
+    ap.add_argument("--bit", type=int, choices=(8, 16), default=8,
+                    help="tensor_bits: 8 (kart için varsayılan) ya da 16 (INT8 kaybını ayırt etmek için deney)")
     ap.add_argument("--hata-ayikla", type=int, default=0, help="TIDL debug_level (0-3)")
     args = ap.parse_args()
 
@@ -108,7 +110,7 @@ def main():
         "tidl_tools_path": os.environ["TIDL_TOOLS_PATH"],
         "artifacts_folder": artefakt,
         "platform": "J7",
-        "tensor_bits": 8,
+        "tensor_bits": args.bit,
         "debug_level": args.hata_ayikla,
         "max_num_subgraphs": 16,
         "deny_list": "",
