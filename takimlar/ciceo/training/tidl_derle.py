@@ -1,5 +1,5 @@
 """ONNX modelini (onnx_aktar.sh çıktısı) TIDL için derler: kartın C7x/MMA hızlandırıcısında çalışacak
-INT8 artefaktlarını üretir. Geliştirme bilgisayarında, "tidl" conda ortamıyla çalışır
+16 bit (varsayılan) ya da INT8 artefaktlarını üretir. Geliştirme bilgisayarında, "tidl" conda ortamıyla çalışır
 (kurulum: training/tidl_ortami_kur.sh). Kartta çalıştırılmaz.
 
 Kullanım:
@@ -59,8 +59,9 @@ def main():
     ap.add_argument("--guven-esigi", type=float, default=0.05,
                     help="TIDL'in döndüreceği en düşük kutu skoru (.prototxt confidence_threshold). "
                          "mAP için düşük tutulur; canlı gösterim kendi eşiğini ayrıca uygular.")
-    ap.add_argument("--bit", type=int, choices=(8, 16), default=8,
-                    help="tensor_bits: 8 (kart için varsayılan) ya da 16 (INT8 kaybını ayırt etmek için deney)")
+    ap.add_argument("--bit", type=int, choices=(8, 16), default=16,
+                    help="tensor_bits. 16 (varsayılan): kartta INT8 kaybı yok, nano_v1 ~48 FPS. "
+                         "8: ~1.5 kat hızlı ama nano_v1'de mAP@0.5 ~0.03 düşük.")
     ap.add_argument("--hata-ayikla", type=int, default=0, help="TIDL debug_level (0-3)")
     args = ap.parse_args()
 

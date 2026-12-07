@@ -41,9 +41,14 @@ Her aşama kendi başına teslim edilebilir olmalı; zaman yetmezse son tamamlan
 - `nano_v1` ONNX'e aktarıldı ve doğrulandı: onnxruntime ile val mAP@0.5 0.5723 (PyTorch 0.573).
   Dosyalar `~/egitim/aktarim/nano_v1/` (`.onnx`, `.prototxt`, `sha256.txt`, `dogrulama.txt`).
 - `nano_v1` TIDL ile derlendi (`~/egitim/aktarim/nano_v1/tidl/`): 269 düğümün hepsi C7x'te, CPU'ya
-  düşen katman yok, tek alt grafik. PC benzetiminde INT8 kaybı yok denecek kadar az (50 val görüntüsü,
-  eşik 0.05: float 0.557, INT8 0.555).
-- Sıradaki: derlenmiş modeli uzak kartta çalıştırma (hız + doğruluk).
+  düşen katman yok, tek alt grafik.
+- Kartta ölçüldü (2026-12-07, aynı 500 val görüntüsü, eşik 0.05; kart = PC benzetimi, birebir):
+  8 bit mAP@0.5 0.4282, 13.8 ms (~72 FPS) · **16 bit 0.4598, 20.7 ms (~48 FPS)** · float ONNX 0.4544.
+  Kayıp NMS'ten değil INT8 yuvarlamasından. Karar: kart modeli **16 bit** (`tidl/` = 16 bit,
+  eski 8 bit `tidl_8bit/`). Bu 500'lük alt küme tüm val'den zor (float tüm val'de 0.573); karşılaştırmaları
+  hep aynı alt kümede yap. Süreler yalnızca model (ön işleme/kamera hariç).
+- Kartta TIDL root ister (`/dev/mem`): ölçümler `sudo bash -c "source /opt/t3-edgeai-env && ..."` ile.
+- Sıradaki: test seti (kendi kütüphane çekimleri), `src/cikarim.py` (uçtan uca FPS), kendi veriyle ince ayar.
 - Henüz yapılmadı: kendi kütüphane çekimlerimiz, test seti, `src/cikarim.py`, `degerlendir.sh`
   doldurulması, `model/indir.txt`.
 
@@ -55,7 +60,7 @@ Her aşama kendi başına teslim edilebilir olmalı; zaman yetmezse son tamamlan
   tiny-lite) eğitilip kartta karşılaştırılır. Seçim: ≥10 FPS'yi koruyanlar arasında mAP@0.5'i en
   yüksek olan. Boy değiştirmek yalnızca config değişikliğidir (`configs_edgeailite/yolox/` altında
   femto…x hazır), ortam aynı kalır.
-- Hedef: tüm model TIDL'de (INT8). Kutu çözme + NMS, TIDL meta mimari dosyasıyla (`.prototxt`)
+- Hedef: tüm model TIDL'de (16 bit; INT8 nano_v1'de ~0.03 mAP kaybettiriyordu). Kutu çözme + NMS, TIDL meta mimari dosyasıyla (`.prototxt`)
   hızlandırıcıda yapılır; CPU'da yalnızca ön işleme. CPU'ya düşen katmanları raporla.
 - Sınıflar (13, sıra = sınıf no): tek kaynak `test-seti/siniflar.txt`; `src/degerlendir.py` içindeki
   `SINIFLAR` aynı sırada tutulur. Yeni sınıf eklenirse sınıf no'ları kaymasın diye listenin SONUNA.
@@ -85,7 +90,7 @@ Sıra (betikler `training/` altında):
 5. `onnx_dogrula.py --model <onnx> --adet 0`: `tidl` ortamıyla çalışır (`ti-mmdet`'te onnxruntime
    yok); ONNX'in val mAP@0.5'i eğitim logundakine yakın çıkmalı
 6. `tidl_derle.py <aktarim_dizini>` (`tidl` ortamı, ~9 dk) → `<aktarim>/tidl/artifacts/` (kart için)
-7. `onnx_dogrula.py --model <tidl>/model.onnx --artifacts <tidl>/artifacts --adet 50`: INT8 doğruluğu
+7. `onnx_dogrula.py --model <tidl>/model.onnx --artifacts <tidl>/artifacts --adet 500`: derlenmiş model doğruluğu
    (PC benzetimi, ~1 sn/görüntü)
 - TIDL betikleri `LD_LIBRARY_PATH`/`TIDL_TOOLS_PATH`'i kendileri ayarlar (`training/tidl_ortak.py`).
 - Güven eşiği: `.prototxt`'teki `confidence_threshold`'un altındaki kutular TIDL'den hiç gelmez.

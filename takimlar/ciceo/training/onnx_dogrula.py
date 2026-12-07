@@ -7,7 +7,7 @@ Kullanım:
   python training/onnx_dogrula.py --model ~/egitim/aktarim/deneme_2epok/yolox_nano_lite_ciceo.onnx \
       --veri ~/veri --adet 500
 
-Derlenmiş TIDL modelini PC'de benzetimle (INT8) ölçmek için, tidl ortamıyla:
+Derlenmiş TIDL modelini PC'de benzetimle (derlendiği bit sayısıyla) ölçmek için, tidl ortamıyla:
   ~/miniconda3/envs/tidl/bin/python training/onnx_dogrula.py \
       --model ~/egitim/aktarim/nano_v1/tidl/model.onnx --artifacts ~/egitim/aktarim/nano_v1/tidl/artifacts
 Benzetim yavaştır; --adet ile sınırlayın. TIDL çıktısında güven eşiği .prototxt'teki
@@ -46,7 +46,7 @@ def main():
     ap.add_argument("--veri", default=os.path.expanduser("~/veri"))
     ap.add_argument("--adet", type=int, default=500, help="kaç val görüntüsü (0 = hepsi)")
     ap.add_argument("--esik", type=float, default=0.01, help="mAP için en düşük skor")
-    ap.add_argument("--artifacts", help="TIDL artefakt klasörü: verilirse TIDL benzetimiyle (INT8) çalışır")
+    ap.add_argument("--artifacts", help="TIDL artefakt klasörü: verilirse TIDL benzetimiyle çalışır (PC); kartta C7x'te")
     args = ap.parse_args()
     kartta = platform.machine() == "aarch64"  # kartta gerçek C7x; PC'de TIDL benzetimi
     if args.artifacts and not kartta:
