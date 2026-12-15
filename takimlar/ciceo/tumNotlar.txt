@@ -532,3 +532,80 @@ artık hızlandırıcıda yapıldığı işlendi; eski ayrıntılar sadeleştiri
 - Doğruluğu artırma: kendi kütüphane çekimleri (özellikle chair, door,
   printer), daha uzun eğitim, sonra s-lite karşılaştırması.
 - Test seti, src/cikarim.py, model/indir.txt.
+
+==============================================================================
+14 Aralık 2026
+==============================================================================
+
+1. KÜTÜPHANE ÇEKİMLERİ -> KARELER
+------------------------------------------------------------------------------
+- Telefon videoları (~/Videos/Camera): 8 Aralık akşamı 8 video (~4 dk),
+  11 Aralık öğleden sonra 3 video (~5.7 dk); toplam 9.7 dk, 1080p 30 fps.
+- Videolar DİKEY çekilmiş (döndürme bilgisi 90°). OpenCV 4.11 bunu kendiliğinden
+  uygulamıyor; CAP_PROP_ORIENTATION_AUTO açıkça açılmalı (kare_cikar.py,
+  cikarim.py). Açılmazsa kareler yan çıkıyor.
+- training/kare_cikar.py: 0.5 s'lik pencereden en net kare, bulanık (Laplace
+  < 30, uzun kenar 640'ta) ve bir öncekine çok benzeyen kareler atılır.
+  Sonuç: 927 kare (~/cekimler/kareler).
+- Gizlilik (md. 8): Haar yüz bulucu çok yanlış alarm verdi (253 kare). OpenCV
+  YuNet'e geçildi (~/egitim/yardimci/face_detection_yunet_2023mar.onnx, sha256
+  8f2383e4...). 56 karede yüz bulunup kareler yazılmadan bulanıklaştırıldı.
+  YuNet başı öne eğik/arkası dönük kişileri kaçırabiliyor: etiketlerken
+  "yuz" kutusu çizilir, dışa aktarırken o bölge de bulanıklaştırılır.
+
+2. ÖN ETİKET + LABEL STUDIO
+------------------------------------------------------------------------------
+- training/on_etiket.py: nano_v1 (float ONNX) ile ön etiket, eşik 0.2:
+  2775 kutu; chair 1591, table 569, door 272, window 230; bookshelf, sofa,
+  monitor, printer, painting, potted_plant <10. Ön etiketler masa, çöp kutusu,
+  pencerede çok eksik; elle ekleme gerekecek.
+- Label Studio 1.23.2, conda ortamı "etiket" (Python 3.11). Kurulumda iki
+  sorun: sentry-sdk 3.x ile açılmıyor (<3'e sabitlendi); eski tip API anahtarı
+  varsayılan kapalı (--enable-legacy-api-token, yalnızca ilk kurulumda etkili).
+- training/etiket_sunucu.sh: 127.0.0.1:8080 Label Studio, :8081 kare sunucusu.
+  training/etiket_proje.py kur/aktar: proje "kutuphane" (13 sınıf + yuz),
+  927 görev ön etiketli yüklendi. Dışa aktarma bir deneme anotasyonuyla uçtan
+  uca doğrulandı (YOLO satırları birebir, yuz kutusu bulanıklaştırıldı).
+- Tarayıcıda görüntüler açılmadı: python -m http.server CORS başlığı göndermiyor.
+  training/kare_sunucu.py yazıldı (yalnızca 127.0.0.1, yalnızca Label Studio
+  kökenine izin). Ayrıca Label Studio --host'a rağmen 0.0.0.0'da (ağa açık)
+  dinliyordu: dinlenen adres --internal-host ile verilir, 127.0.0.1 yapıldı.
+
+3. KART TARAFI KOD
+------------------------------------------------------------------------------
+- src/tespit.py (yeni): Tespitci sınıfı; TIDL artefaktı + sağlayıcı varsa
+  C7x'te, yoksa CPU'da. Ön işleme eğitimle aynı (oran korunur, 114 dolgu).
+- src/degerlendir.py (yeniden yazıldı): şablondaki kod ham YOLOX çıktısı
+  varsayıyordu ve images/labels düzeni arıyordu. Artık resmi düzen
+  (goruntuler/, etiketler/, siniflar.txt), sınıf başına AP, precision/recall,
+  uçtan uca + yalnızca model süresi. Doğrulama: aynı 500 val görüntüsünde
+  0.4548 (önceki ölçüm 0.4544).
+- Not: ~/veri val'inin sıralı ilk 500 görüntüsünde yalnızca 4 sınıf var
+  (table, chair, sofa, potted_plant). Önceki "500'lük alt küme" ölçümleri
+  bu yüzden tüm val'den düşük; tüm sınıfları temsil etmiyor.
+- src/cikarim.py (yeni): kamera/video, çizim, --kaydet, --jsonl (2-4. aşama
+  için kare başı tespitler), süre özeti. PC CPU: uçtan uca ~34 FPS, model 8.9 ms.
+- training/veri_birlestir.py (yeni): ~/veri + kütüphane kareleri -> ~/veri_v2;
+  kütüphane doğrulaması video bazında (212207 akşam + 154333 gündüz = 255 kare),
+  eğitim kareleri x3; ayrıca kutuphane_val/ test seti biçiminde.
+
+4. SIRADAKİ İŞLER
+------------------------------------------------------------------------------
+- Kullanıcı: Label Studio'da 927 kareyi düzelt (önce val videoları).
+- Etiketler gelince: aktar -> veri_birlestir -> coco_json_yap -> ince ayar
+  (nano_v1'den) -> kutuphane_val ve test setinde karşılaştır -> TIDL 16 bit.
+- Kullanıcı yarın test setini getirecek (goruntuler/etiketler/siniflar.txt).
+- Kart ~16 Aralık: cikarim.py'yi USB kamerayla dene, model/ + kurulum.
+
+## 15 Aralık 2026
+- GPU sürücüsü çöktü (NV_ERR_RESET_REQUIRED), yeniden başlatmayla düzeldi; video sözde etiketli
+  eğitim (nano_v2_video) yarıda bırakıldı.
+- Kullanıcı 417 kütüphane fotoğrafı çekti (14 Ara akşamı, 4160x3120); başka bir Claude oturumu
+  Grounding DINO + tek tek elle kontrolle etiketledi (2129 kutu; sofa/printer/notice_board/potted_plant
+  bu mekânda yok). EXIF yönü uygulanmış, yüzler bulanık, adlar küçük harf; denetim: hatalı satır 0.
+- `training/foto_hazirla.py` (uzun kenar 1280'e küçültme) -> ~/cekimler/foto_v1;
+  `veri_birlestir.py` fotoğrafları dakika grubuna göre ayırır -> ~/veri_v3
+  (val: 20:36 ve 20:51 dakikaları, 49 foto; train 368 x5). Video kareleri (nano_v1 sözde etiketi)
+  bu tura alınmadı: eksik kutular doğru etiketlerle çelişir.
+- nano_v1 kütüphane val'inde (49 foto, CPU float): mAP@0.5 0.576, recall@0.3 0.46.
+- nano_v2_foto eğitimi başladı: nano_v1'den, 20 epoch (son 5 mozaiksiz), lr 0.002, ~2 saat.

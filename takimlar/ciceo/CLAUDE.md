@@ -34,7 +34,7 @@ Her aşama kendi başına teslim edilebilir olmalı; zaman yetmezse son tamamlan
 - Fine-tuning yalnızca tespit modelini geliştirir; 2–4. aşamalar ayrı koddur, modeli yeniden eğitmez.
 - Kapsam soruları ve cevapları: `docs/kapsam-sorulari.md` (sınıflar, mekân vb. orada kesinleşir).
 
-## Güncel durum (2026-12-06)
+## Güncel durum (2026-12-14)
 - `nano_v1` eğitildi: 60 epoch, val mAP@0.5 **0.573** (mAP 0.361). Son epoch'ta hâlâ yavaşça
   artıyordu. Küçük nesne AP 0.017 (çok zayıf). En zayıf sınıflar: chair, door, potted_plant.
   Ağırlık: `~/egitim/calismalar/nano_v1/best_coco_bbox_mAP_50_epoch_60.pth`.
@@ -48,9 +48,14 @@ Her aşama kendi başına teslim edilebilir olmalı; zaman yetmezse son tamamlan
   eski 8 bit `tidl_8bit/`). Bu 500'lük alt küme tüm val'den zor (float tüm val'de 0.573); karşılaştırmaları
   hep aynı alt kümede yap. Süreler yalnızca model (ön işleme/kamera hariç).
 - Kartta TIDL root ister (`/dev/mem`): ölçümler `sudo bash -c "source /opt/t3-edgeai-env && ..."` ile.
-- Sıradaki: test seti (kendi kütüphane çekimleri), `src/cikarim.py` (uçtan uca FPS), kendi veriyle ince ayar.
-- Henüz yapılmadı: kendi kütüphane çekimlerimiz, test seti, `src/cikarim.py`, `degerlendir.sh`
-  doldurulması, `model/indir.txt`.
+- 2026-12-14: kütüphane videolarından 927 kare (`training/kare_cikar.py`, yüzler YuNet ile
+  bulanık), nano_v1 ile ön etiket (`on_etiket.py`), Label Studio projesi kuruldu
+  (`etiket_sunucu.sh`, `etiket_proje.py kur/aktar`); kullanıcı elle düzeltiyor.
+  `src/tespit.py` (Tespitci), `src/degerlendir.py` (resmi test seti biçimi), `src/cikarim.py`
+  yazıldı; `training/veri_birlestir.py` → `~/veri_v2` (+ `kutuphane_val/`).
+- Telefon videoları dikey (döndürme 90°): OpenCV'de `CAP_PROP_ORIENTATION_AUTO` açıkça açılmalı.
+- Sıradaki: etiketler → ince ayar; test seti (kullanıcı getirecek); kartta `cikarim.py` + `model/`.
+- Henüz yapılmadı: test seti, ince ayar, `model/indir.txt` (+ artefaktları açan `kurulum.sh`).
 
 ## Model ve veri
 - YOLOX-nano-lite (TI edgeai-mmdetection), giriş 416×416, TI COCO ön-eğitimli ağırlıklardan ince ayar.
@@ -136,10 +141,14 @@ Sıra (betikler `training/` altında):
   kullanılmıyor.
 
 ## Klasör yapısı
-- `src/degerlendir.py`: test-seti üzerinde mAP@0.5, gecikme, FPS ölçer; sonuc.json yazar.
+- `src/tespit.py`: `Tespitci` (model yükleme, ön işleme, çıkarım; TIDL yoksa CPU). Ortak kod.
+- `src/degerlendir.py`: test-seti (`goruntuler/`, `etiketler/`, `siniflar.txt`) üzerinde mAP@0.5,
+  sınıf başına AP, gecikme, FPS; sonuc.json yazar. Varsayılan model `model/model.onnx` + `model/artifacts/`.
 - `src/imu.py`: ICM-20948 okuyucu (±4 g / ±500 °/s, DLPF ~24 Hz); doğrudan çalıştırılınca hız testi.
-- `src/cikarim.py` (yazılacak, **zorunlu**: şartname en az bir çevre birimi istiyor): kameradan canlı
-  tespit; `--kaynak` ile video dosyası ya da kamera. Kart gelene kadar kendi videolarımızla test edilir.
+- `src/cikarim.py` (**zorunlu**: şartname en az bir çevre birimi istiyor): kameradan canlı tespit;
+  `--kaynak` kamera/video, `--kaydet`, `--jsonl` (kare başı tespitler). Kartta henüz denenmedi.
+- Kendi veri hattı: `kare_cikar.py` → `on_etiket.py` → `etiket_sunucu.sh` + `etiket_proje.py kur`
+  → (elle düzeltme) → `etiket_proje.py aktar` → `veri_birlestir.py` → `coco_json_yap.py` → `egitim.sh`.
 - `training/`: veri hazırlama, eğitim, ONNX dışa aktarma ve TIDL betikleri (yukarıdaki iş hattı).
   `egitim.py` şablondan gelen boş dosyadır.
 - `degerlendir.sh`: jürinin çalıştırdığı giriş noktası.
