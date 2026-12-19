@@ -1,6 +1,6 @@
 # Proje: T3 Gemstone Challenge · Edge AI — takım "ciceo"
 
-İç Mekân Tarif Raporu: kart + USB kamera + powerbank vücuda takılı, tek katlı bir iç mekânda
+İç Mekân Tarif Raporu: kart + USB kamera + powerbank bir tahtaya sabitlenip elde taşınır, tek katlı bir iç mekânda
 (kütüphane) yürünür; sistem nesneleri gerçek zamanlı tespit eder, kartın IMU'su (ICM-20948) ile
 yürünen yolu izler, sonunda yol tarifi ve kaba kroki içeren bir rapor üretir. Çıkarım tamamen T3
 Gemstone O1 kartında yapılır; harici hızlandırıcı, uzak sunucu ya da bulut kullanılamaz.
@@ -30,11 +30,45 @@ Her aşama kendi başına teslim edilebilir olmalı; zaman yetmezse son tamamlan
 3. **Nesneleri yola yerleştirme:** sağ/sol/önde, kaba uzaklık ve boyut (pinhole + nesne boy
    tablosu), aynı nesneyi tekrar saymamak için takip.
 4. **Rapor ve kroki:** şablonla metin + kuş bakışı çizim.
-- Şu anki odak yalnızca 1. aşama. Fiziksel kart henüz elimizde değil; IMU işleri kart gelince.
+- Şu anki odak yalnızca 1. aşama (tespit + teslim). Fiziksel O1 kartı 2026-12-15'te geldi.
+  2–4. aşamalar ve tek kameralı mesafe/harita fikri **askıda**: ancak teslim güvenceye alınınca.
 - Fine-tuning yalnızca tespit modelini geliştirir; 2–4. aşamalar ayrı koddur, modeli yeniden eğitmez.
 - Kapsam soruları ve cevapları: `docs/kapsam-sorulari.md` (sınıflar, mekân vb. orada kesinleşir).
 
-## Güncel durum (2026-12-14)
+## Güncel durum (2026-12-19) — yeni oturumda önce burayı ve tumNotlar.txt'nin sonunu oku
+Teslim: **20 Aralık 23.59**. Kalan zorunlu işler (sırayla):
+1. **Model teslimi:** nano_v3 (aşağıda) → `onnx_aktar.sh` → `tidl_derle.py` (16 bit) → PC benzetimiyle
+   `kutuphane_val` doğrulaması → `training/model_paketle.sh <tidl> ciceoo/ciceo-ic-mekan-yolox
+   ~/egitim/teslim` → kullanıcı `model.onnx` + `artifacts.tar.gz`'yi HuggingFace'e tarayıcıdan yükler
+   (depo **ciceoo/ciceo-ic-mekan-yolox**, public, MIT; token isteme/yazdırma) → `model/indir.txt`
+   (paketleme çıktısı) → `curl` ile indirip SHA256 doğrula → `kontrol.py` temiz olmalı.
+2. **Kart:** kullanıcının kartında `sudo python3 olcum/calistir.py --takim ciceo` (önce sahte test seti
+   olarak `~/veri_v4/kutuphane_val` kullanılabilir) + `src/cikarim.py` canlı USB kamera denemesi.
+   Kart bağlantısı/Edge AI kurulumu henüz doğrulanmadı (GemImager, USB-C gadget `gemstone@192.168.7.2`).
+3. **Test seti (20 Ara sabahı kullanıcı getirecek):** ≤500 görüntü, eğitimden ayrı gün/bölüm → ön
+   etiket (`on_etiket.py` + `on_etiket_dino.py`) → Claude sınıf ızgarasıyla kontrol → zor kareler
+   kullanıcıya X-AnyLabeling'de (`xal_etiket.py hazirla/al`, `xal_etiketle.sh`) → `test-seti/goruntuler`,
+   `etiketler` (yüzler bulanık).
+4. README tablosu (mAP/FPS/gecikme), `[...]` yerleri, demo videosu (30–90 sn), `tumNotlar.txt`, commit önerisi.
+- İsteğe bağlı (zaman kalırsa): 180 zor kare (`~/cekimler/v3_zor`, X-AnyLabeling'de "checked" olanlar
+  alınır; 2026-12-19 itibarıyla 0 işaretli) + ikinci eğitim. Yeni model yalnızca kutuphane_val'de
+  açıkça daha iyiyse; HF dosyası ve `indir.txt` SHA256'sı **her zaman birlikte** güncellenir.
+
+Modeller ve sonuçlar:
+- `nano_v3` (2026-12-16/19): nano_v1'den, `~/veri_v4` (hazır veri + 417 kütüphane fotoğrafı + 366
+  Claude kontrollü video karesi, x4), 20 epoch, lr 0.002. 17 Ara'da epoch 16'da kesildi (oturum kapanınca
+  arka plan işi ölüyor: uzun işleri oturum kapanmadan bitir ya da `setsid nohup` ile başlat), 19 Ara'da
+  `--resume` ile **tamamlandı**. veri_v4 val mAP@0.5: ep5 0.525, ep10 0.560, ep15 0.583, ep20 0.583
+  (mAP 0.372). Ağırlıklar `~/egitim/calismalar/nano_v3/epoch_20.pth` ve `best_..._epoch_15.pth`: ikisi
+  eşit; sıradaki adım ikisini (ve nano_v2_foto'yu) kutuphane_val'de karşılaştırıp en iyisini aktarmak.
+- `~/veri_v4/kutuphane_val` (110 görüntü, test seti biçiminde; val videoları VID_20261216_144216,
+  _142845, _174449 + img_20261214_2036/2051): nano_v1 TIDL 16 bit (PC benzetimi) mAP@0.5 **0.485**.
+  notice_board ve potted_plant bu kümede yok. Modeller hep bu kümede karşılaştırılır.
+- `nano_v2_foto`: nano_v1 + 417 fotoğraf; ONNX `~/egitim/aktarim/nano_v2_foto/` (TIDL derlenmedi).
+- PC'de TIDL benzetimi için `TIDL_TOOLS_PATH` ve `LD_LIBRARY_PATH` ayarlı olmalı (yoksa segfault);
+  `tidl` ortamıyla `degerlendir.sh` yerelde uçtan uca sınandı (2026-12-19).
+
+Önceki durum:
 - `nano_v1` eğitildi: 60 epoch, val mAP@0.5 **0.573** (mAP 0.361). Son epoch'ta hâlâ yavaşça
   artıyordu. Küçük nesne AP 0.017 (çok zayıf). En zayıf sınıflar: chair, door, potted_plant.
   Ağırlık: `~/egitim/calismalar/nano_v1/best_coco_bbox_mAP_50_epoch_60.pth`.
@@ -54,8 +88,15 @@ Her aşama kendi başına teslim edilebilir olmalı; zaman yetmezse son tamamlan
   `src/tespit.py` (Tespitci), `src/degerlendir.py` (resmi test seti biçimi), `src/cikarim.py`
   yazıldı; `training/veri_birlestir.py` → `~/veri_v2` (+ `kutuphane_val/`).
 - Telefon videoları dikey (döndürme 90°): OpenCV'de `CAP_PROP_ORIENTATION_AUTO` açıkça açılmalı.
-- Sıradaki: etiketler → ince ayar; test seti (kullanıcı getirecek); kartta `cikarim.py` + `model/`.
-- Henüz yapılmadı: test seti, ince ayar, `model/indir.txt` (+ artefaktları açan `kurulum.sh`).
+- 2026-12-16: 49 yeni koridor/fakülte videosu (1080p yatay) → 1746 kare → 1.5 sn seyreltme 546 kare;
+  ön etiket nano_v2_foto + Grounding DINO (`gdino` ortamı) birleşimi; Claude 458 kolay karedeki
+  1694 kutuyu sınıf ızgaralarıyla gözden geçirdi (304 sil, 90 sınıf düzeltme) → 366 kare
+  `~/cekimler/v3_otomatik`; 180 zor kare kullanıcıya. Label Studio kullanıcıya zor geldi → X-AnyLabeling
+  (`xal` conda ortamı, 4.3.4). Bu çekimlerde bookshelf ve sofa yok.
+- Etiket kuralları (kullanıcı onayı): duyuru panosu (içinde foto olsa da) tek **notice_board**, içi
+  etiketlenmez; afiş/poster/çerçeveli resim **painting**; kat/yön levhası ve beyaz tahta etiketlenmez;
+  çok bölmeli pencerede her çerçeveye bir **window**; her nesneye tek kutu, tek sınıf; kutular dik
+  (döndürme yok); gözden kaçan yüze `yuz` kutusu (dışa aktarırken bulanıklaştırılır).
 
 ## Model ve veri
 - YOLOX-nano-lite (TI edgeai-mmdetection), giriş 416×416, TI COCO ön-eğitimli ağırlıklardan ince ayar.
@@ -147,8 +188,13 @@ Sıra (betikler `training/` altında):
 - `src/imu.py`: ICM-20948 okuyucu (±4 g / ±500 °/s, DLPF ~24 Hz); doğrudan çalıştırılınca hız testi.
 - `src/cikarim.py` (**zorunlu**: şartname en az bir çevre birimi istiyor): kameradan canlı tespit;
   `--kaynak` kamera/video, `--kaydet`, `--jsonl` (kare başı tespitler). Kartta henüz denenmedi.
-- Kendi veri hattı: `kare_cikar.py` → `on_etiket.py` → `etiket_sunucu.sh` + `etiket_proje.py kur`
-  → (elle düzeltme) → `etiket_proje.py aktar` → `veri_birlestir.py` → `coco_json_yap.py` → `egitim.sh`.
+- Kendi veri hattı: `kare_cikar.py` → `on_etiket.py` (YOLOX) + `on_etiket_dino.py` (Grounding DINO,
+  `gdino` ortamı; birleştirme + pano/iç içe kutu kuralları) → elle düzeltme: X-AnyLabeling
+  (`xal_etiket.py hazirla` → `xal_etiketle.sh` → `xal_etiket.py al`; eski yol Label Studio:
+  `etiket_sunucu.sh` + `etiket_proje.py kur/aktar --proje`) → `veri_birlestir.py` → `coco_json_yap.py`
+  → `egitim.sh` (yarıda kalırsa sona `--resume`).
+- Teslim: `training/model_paketle.sh` (HF'ye yüklenecek `model.onnx` + `artifacts.tar.gz` + `indir.txt`
+  satırları), `kurulum.sh` (arşivi `model/artifacts/` altına açar; calistir.py indirmeden sonra çalıştırır).
 - `training/`: veri hazırlama, eğitim, ONNX dışa aktarma ve TIDL betikleri (yukarıdaki iş hattı).
   `egitim.py` şablondan gelen boş dosyadır.
 - `degerlendir.sh`: jürinin çalıştırdığı giriş noktası.

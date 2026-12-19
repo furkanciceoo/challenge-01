@@ -613,3 +613,35 @@ artık hızlandırıcıda yapıldığı işlendi; eski ayrıntılar sadeleştiri
   epoch 18. ONNX -> ~/egitim/aktarim/nano_v2_foto/. Kütüphane val (49 foto, CPU float):
   mAP@0.5 0.576 -> 0.898, recall@0.3 0.46 -> 0.79, precision@0.3 0.80 -> 0.71. Not: val aynı akşamın
   çekimi, iyimser; gerçek ölçüt farklı bölüm/günden test seti.
+
+## 16 Aralık 2026
+- Fiziksel O1 kartı 15 Aralık'ta geldi (bağlantı: USB-C gadget, gemstone@192.168.7.2; henüz denenmedi).
+- Haritalama (tek kamerayla mesafe + kuş bakışı harita) önerisi askıya alındı: önce tespit ve teslim.
+- 49 yeni koridor/fakülte videosu (1080p yatay, öğleden sonra + akşam) -> kare_cikar.py -> 1746 kare
+  (150'sinde yüz bulanık) -> ~/cekimler/kareler_v3.
+- training/on_etiket_dino.py (yeni): Grounding DINO ön etiketi + YOLOX (nano_v2_foto) kutularıyla
+  birleştirme; fotoğraf panosu -> notice_board, iç içe kutu temizliği. 10.505 ön etiket kutusu.
+- Etiket kuralları kararlaştırıldı: pano tek notice_board (içi etiketsiz), afiş/poster painting,
+  levha ve beyaz tahta etiketsiz, pencerede her çerçeveye bir window, tek nesne = tek kutu = tek sınıf.
+- 1746 kareyi elle düzeltmek gerçekçi bulunmadı: 1.5 sn seyreltme -> 546 kare. Claude 458 kolay
+  karedeki 1694 kutuyu sınıf ızgaralarıyla kontrol etti (304 sil, 90 sınıf düzeltme, belirsizler
+  kullanıcıya) -> 366 kare ~/cekimler/v3_otomatik; 180 zor kare kullanıcıya.
+- Label Studio kullanıcıya zor geldi -> X-AnyLabeling 4.3.4 (conda ortamı xal); training/xal_etiket.py
+  (hazirla/al; yalnızca "checked" kareler, yuz kutuları bulanıklaştırılır), training/xal_etiketle.sh.
+  etiket_proje.py'ye --proje eklendi. 180 zor kare ~/cekimler/v3_zor'da hazır.
+- ~/veri_v4 (hazır veri + 417 fotoğraf + 366 kare, x4; val: 2 foto grubu + 3 video) ile nano_v3
+  eğitimi başladı (nano_v1'den, 20 epoch, lr 0.002).
+
+## 19 Aralık 2026
+- nano_v3 17 Aralık'ta epoch 16'da kesilmişti (oturum kapanınca arka plan işi durdu); val mAP@0.5
+  ep5 0.525, ep10 0.560, ep15 0.583. egitim.sh ... --resume ile epoch 15'ten devam ettirildi.
+- training/model_paketle.sh (yeni): TIDL çıktısından HF'ye yüklenecek model.onnx + artifacts.tar.gz
+  (sabit SHA256'lı arşiv) ve indir.txt satırları. kurulum.sh (yeni): arşivi model/artifacts/ altına açar.
+- calistir.py'nin adımları yerelde taklit edildi (paket -> kurulum.sh -> degerlendir.sh -> sonuc.json):
+  çalışıyor. PC'de TIDL benzetimi için TIDL_TOOLS_PATH/LD_LIBRARY_PATH gerekli (yoksa segfault).
+  nano_v1 TIDL 16 bit, ~/veri_v4/kutuphane_val (110 görüntü): mAP@0.5 0.485.
+- HuggingFace deposu açıldı: ciceoo/ciceo-ic-mekan-yolox (public, MIT). Yüklemeyi kullanıcı yapacak.
+- Plan: bugün model -> HF -> indir.txt -> kartta calistir.py; 20 Ara sabah test seti -> etiket ->
+  ölçüm -> README + video + repo düzeni. İkinci eğitim yalnızca zaman kalırsa.
+- nano_v3 tamamlandı: epoch 20 val mAP@0.5 0.583 (mAP 0.372), ep15 ile eşit. Sıradaki: ep15/ep20/
+  nano_v2_foto'yu kutuphane_val'de karşılaştır -> en iyisini ONNX + TIDL 16 bit -> paketle -> HF.
