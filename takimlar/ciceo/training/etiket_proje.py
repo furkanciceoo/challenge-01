@@ -11,6 +11,7 @@ Alt komutlar:
 Kullanım (training/etiket_sunucu.sh sunucuları açtıktan sonra):
   python training/etiket_proje.py kur   --gorevler ~/cekimler/etiket/gorevler.json
   python training/etiket_proje.py aktar --hedef ~/cekimler/veri     # opencv gerekir (tidl ortamı)
+  Başka bir parti için ayrı proje: her iki komuta --proje kutuphane_v3
 
 Bağlantı: LS_URL (http://localhost:8080) ve LS_TOKEN (etiket_sunucu.sh.ın yazdığı ~/egitim/yardimci/ls_token).
 """
@@ -64,22 +65,22 @@ class LS:
             ham = r.read()
         return json.loads(ham) if ham else None
 
-    def proje(self):
+    def proje(self, ad=PROJE_ADI):
         sonuc = self.istek("/api/projects?page_size=1000")
         for p in sonuc.get("results", sonuc) if isinstance(sonuc, dict) else sonuc:
-            if p["title"] == PROJE_ADI:
+            if p["title"] == ad:
                 return p
         return None
 
 
 def kur(args):
     ls = LS()
-    p = ls.proje()
+    p = ls.proje(args.proje)
     if p:
         print(f"proje zaten var (id {p['id']}, {p.get('task_number', '?')} görev); yeniden yüklemiyorum")
         return
     p = ls.istek("/api/projects", {
-        "title": PROJE_ADI,
+        "title": args.proje,
         "description": "Kütüphane kareleri: ön etiketleri düzelt; gözden kaçan yüze 'yuz' kutusu çiz.",
         "label_config": etiket_ayari(),
         "show_collab_predictions": True,  # ön etiketler anotasyon taslağı olarak açılsın
@@ -95,7 +96,7 @@ def aktar(args):
     import numpy as np
 
     ls = LS()
-    p = ls.proje()
+    p = ls.proje(args.proje)
     if not p:
         sys.exit("proje yok; önce 'kur'")
     gorevler = ls.istek(f"/api/projects/{p['id']}/export?exportType=JSON&download_all_tasks=false")
@@ -156,8 +157,10 @@ def main():
     alt = ap.add_subparsers(dest="komut", required=True)
     k = alt.add_parser("kur")
     k.add_argument("--gorevler", default="~/cekimler/etiket/gorevler.json")
+    k.add_argument("--proje", default=PROJE_ADI, help="Label Studio proje adı")
     a = alt.add_parser("aktar")
     a.add_argument("--hedef", default="~/cekimler/veri")
+    a.add_argument("--proje", default=PROJE_ADI, help="Label Studio proje adı")
     a.add_argument("--kok", default="~/cekimler", help="görüntü URL yollarının göreli olduğu yerel kök")
     args = ap.parse_args()
     {"kur": kur, "aktar": aktar}[args.komut](args)
