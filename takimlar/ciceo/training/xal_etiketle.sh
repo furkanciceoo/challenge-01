@@ -10,6 +10,9 @@ set -euo pipefail
 KLASOR="${1:?Kullanım: $0 <calisma_klasoru>}"
 XAL="${XAL:-$HOME/miniconda3/envs/xal/bin/xanylabeling}"
 [[ -x "$XAL" ]] || { echo "HATA: X-AnyLabeling yok: $XAL (conda ortamı 'xal')" >&2; exit 1; }
+# Yeni GNOME'da xsettings 'antialiasing' anahtarı başka şemaya taşındı; conda Qt'si onu arayıp çöküyor
+# (GLib-GIO-ERROR). Anahtarı geri ekleyen yerel şema kopyası varsa onu kullan (sistem dosyalarına dokunmaz).
+[[ -f "$HOME/.local/share/xal-schemas/gschemas.compiled" ]] && export GSETTINGS_SCHEMA_DIR="$HOME/.local/share/xal-schemas"
 [[ -f "$KLASOR/siniflar.txt" ]] || { echo "HATA: $KLASOR/siniflar.txt yok; önce xal_etiket.py hazirla" >&2; exit 1; }
 
 exec "$XAL" --filename "$KLASOR" --output "$KLASOR" --labels "$KLASOR/siniflar.txt" \

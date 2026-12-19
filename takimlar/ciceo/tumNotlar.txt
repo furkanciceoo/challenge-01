@@ -654,3 +654,27 @@ artık hızlandırıcıda yapıldığı işlendi; eski ayrıntılar sadeleştiri
   satırlar model/indir.txt'ye kopyalandı. HF yüklemesi kullanıcıda.
 - HF'ye yüklendi (kullanıcı); curl ile indirildi, iki dosyanın SHA256'sı indir.txt ile aynı;
   olcum/kontrol.py --takim ciceo: uygun. Sıradaki: kartta calistir.py + cikarim.py.
+- Fiziksel O1 (no 0377) ilk kurulum denemesi: hiçbir LED yanmıyor, PC USB'de hiç görünmüyor
+  (dizüstü USB-A + A->C kablo; Xiaomi MDY-11-EP USB-A adaptör; fiş J1'de, kablo telefonla sağlam).
+  DFU mandalları: SW2 1,2,5,7 ON, SW3 hepsi OFF (eMMC: SW2 1,2,4,7 ON). Güç düğmesi SW1 (15 sn + kısa).
+  Forum: 986 (hiç LED yoksa güç/kablo; başka bilgisayarda çözülmüş), 924 (USB-C'de PD 9V/3A, değilse
+  5V/3A). Denenmedi: USB-C PD adaptör + C-C kablo, J4 harici güç. Karar: şimdilik kartsız devam.
+- README yeniden yazıldı (kartsız kısımlar): teslim kapsamı açıkça 1. aşama (tespit), 2-4 yapılmadı;
+  model/HF/indir.txt, eğitim verisi sayıları (25.177 = hazır 22.375 + kendi 783; train 22.848 / val 2.329),
+  üç eğitim turu ve kutuphane_val karşılaştırması, 16 bit TIDL, ara sonuçlar (kutuphane_val TIDL 0.757,
+  kartta nano_v1 model süresi 20.7 ms), lisanslar. Kalan yer tutucular: powerbank modeli, test verisi,
+  sonuç tablosu (kart ölçümü), demo videosu. kontrol.py: uygun.
+- Kart güncel: yeni C-C kabloyla dizüstü USB-C'den güç aldı (2 yeşil + 2 turuncu LED = DFU'da bekliyor),
+  kernel "new high-speed USB device" görüyor ama her ~60 sn'de error -71 ("device descriptor read",
+  "not accepting address"); iki port (usb6/usb8), iki yön, old_scheme_first=Y denendi: aynı.
+  Sebep: yeni kablo veri aktarımı desteklemiyor (telefonla doğrulandı). Gerekli: veri destekli C-C kablo.
+  Yedek yol: SD kart + Wi-Fi (USB'siz), ya da başka bilgisayar.
+- 17:50 veri destekli USB-C kabloyla kart DFU'da tanındı: 0451:6165 "J7AEN DFU" (önceki C-C kablo yalnız
+  şarj kablosuymuş; error -71'in sebebi buydu). Imager için libopengl0 kuruldu; Imager listesinde yalnız
+  v2026.3 olduğundan resmî sunucudan indirilen v2026.1 Minimal "Use custom" ile eMMC'ye yazıldı
+  (hostname gemstone, SSH + Gadgets açık, Wi-Fi ve disk şifreleme yok). Mandallar eMMC'ye alındı.
+- 18:09 kart eMMC'den açıldı (ACT yanıp sönüyor). USB gadget: NCM ağ (PC enx02123456789a 192.168.7.59,
+  kart 192.168.7.2, ping ~1.8 ms, OpenSSH 8.9 açık), seri /dev/ttyACM0, USB depolama.
+- Sıradaki: kullanıcı ssh-copy-id → kart durumu → PC'nin eduroam internetini USB üzerinden paylaşma
+  (kullanıcının seçimi; ufw açık) → t3-gem-o1-edgeai kurulumu + reboot → calistir.py (kutuphane_val ile)
+  + cikarim.py. Test çekimi listesi kullanıcıya verildi (bugün çekilecek); test seti darboğaz.

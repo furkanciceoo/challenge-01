@@ -1,18 +1,25 @@
 # İç Mekân Tarif Raporu: Kamera ve IMU ile Kart Üzerinde Bina İçi Tarif
 
-T3 Gemstone O1 üzerinde YOLOX-nano-lite ile iç mekân nesnelerini gerçek zamanlı tespit eden, kartın yerleşik IMU'su ile yürünen yolu izleyen ve yürüyüş sonunda yol tarifi ile kaba kroki içeren bir rapor üreten uçta yapay zekâ (Edge AI) sistemi.
+T3 Gemstone O1 üzerinde, iç mekân nesnelerini (kapı, merdiven, pencere, masa, sandalye, ekran vb.) USB kameradan gerçek zamanlı tespit eden uçta yapay zekâ (Edge AI) sistemi. Model YOLOX-nano-lite'tır, 16 bit TIDL ile derlenmiştir ve tamamı kartın C7x/MMA hızlandırıcısında çalışır. Uzun vadeli hedef, bu tespitleri kartın IMU'su ile izlenen yürüyüş yoluyla birleştirip bina içi yol tarifi ve kaba kroki üretmektir.
+
+**Teslimdeki durum:** 1. aşama (nesne tespiti; model, kartta canlı çıkarım ve değerlendirme) tamamlanmıştır. IMU'nun kartta SPI üzerinden erişilebildiği doğrulanmış ve okuyucusu (`src/imu.py`) yazılmıştır, ancak okuyucu kartta henüz çalıştırılmamıştır; yol izi, nesnelerin yola yerleştirilmesi ve rapor/kroki aşamaları (2–4) bu teslime yetişmemiştir.
 
 ## Problem ve kullanım senaryosu
 
-Bir binayı (ör. kütüphane) ilk kez gezen biri için "girişten ~3 m yürü, sağa dön; sağda bir masa ve 6 sandalye, solda kitaplık var" gibi bir tarif çıkarmak hedeflenir. Kart, kamera ve powerbank vücuda takılı halde tek katlı bir iç mekânda yürünür. Sistem yürüyüş boyunca kameradan nesneleri tespit eder, kartın IMU'su ile adımları ve dönüşleri izler; yürüyüş bitince yol tarifi ve kuş bakışı kaba kroki içeren bir rapor üretir. Bina içinde ağ bağlantısına güvenilemeyeceği ve görüntülerin dışarı gönderilmesi gizlilik sorunu yaratacağı için tüm işlem T3 Gemstone O1 (TI AM67A - TIDL) üzerinde yerel olarak yapılır.
+Bir binayı (ör. kütüphane) ilk kez gezen biri için "girişten ~3 m yürü, sağa dön; sağda bir masa ve 6 sandalye, solda kitaplık var" gibi bir tarif çıkarmak hedeflenir. Kart, kamera ve powerbank bir tahtaya sabitlenip elde taşınarak tek katlı bir iç mekânda yürünür; sistem yürüyüş boyunca kameradan nesneleri tespit eder. Bina içinde ağ bağlantısına güvenilemeyeceği ve görüntülerin dışarı gönderilmesi gizlilik sorunu yaratacağı için tüm işlem T3 Gemstone O1 (TI AM67A, TIDL) üzerinde yerel olarak yapılır.
 
-Proje aşamalı geliştirilir: (1) nesne tespiti, (2) IMU ile yol izi, (3) nesnelerin yola yerleştirilmesi ve kaba uzaklık/boyut, (4) rapor ve kroki. *[Tamamlanan aşamalar teslimde güncellenecek]*
+Proje aşamalı tasarlanmıştır; her aşama kendi başına çalışır:
+
+1. **Nesne tespiti** (tamamlandı): 13 iç mekân sınıfı, kartta canlı çıkarım ve test seti üzerinde mAP@0.5.
+2. **Yol izi (IMU):** adım sayma (ivmeölçer) ve dönüşler (jiroskop). Sensör kartta doğrulandı (WHO_AM_I) ve okuyucu kodu yazıldı; okuyucu kartta denenmedi, yol izi algoritması yapılmadı.
+3. **Nesneleri yola yerleştirme:** sağ/sol/önde, kaba uzaklık ve boyut, aynı nesneyi tekrar saymamak için takip. Yapılmadı.
+4. **Rapor ve kroki:** şablonla metin ve kuş bakışı çizim. Yapılmadı.
 
 ## Donanım düzeneği
 
 - **İşlemci Kartı:** T3 Gemstone O1 (TI AM67A)
 - **Görüntü Sensörü:** USB kamera, Everest SC-HD03 (1080p, UVC)
-- **Hareket Sensörü:** Kart üzerindeki InvenSense ICM-20948 (ivmeölçer, jiroskop, manyetometre)
+- **Hareket Sensörü:** Kart üzerindeki InvenSense ICM-20948 (ivmeölçer, jiroskop; `src/imu.py` ile SPI üzerinden okunur)
 - **Güç:** Powerbank *[model eklenecek]*
 
 ![Düzenek](docs/duzenek.jpg)
@@ -21,49 +28,70 @@ Proje aşamalı geliştirilir: (1) nesne tespiti, (2) IMU ile yol izi, (3) nesne
 
 Referans ortam: T3 Gemstone OS Minimal v2026.1 (Ubuntu 22.04) + t3-gem-o1-edgeai 11.0.
 
-Kurulum tamamlandıktan sonra uygulama internet bağlantısı olmadan çalışmalıdır.
+Ek Python ya da sistem paketi gerekmez: numpy, OpenCV ve TIDL destekli onnxruntime Edge AI ortamında hazır gelir (`requirements.txt` ve `apt.txt` bu yüzden boştur; pip'ten onnxruntime kurulması TIDL'yi devre dışı bırakır). Model dosyaları `model/indir.txt`'deki adreslerden SHA256 doğrulamasıyla indirilir; `kurulum.sh` TIDL artefakt arşivini `model/artifacts/` altına açar. Kurulumdan sonra uygulama internet bağlantısı olmadan çalışır.
+
+TIDL hızlandırıcısı `/dev/mem` erişimi istediği için çıkarım root olarak, Edge AI ortamı yüklenerek çalıştırılır.
 
 ```bash
-# Kurulum (requirements.txt, apt.txt, varsa model dosyalarının indirilmesi ve kurulum.sh)
-pip install -r requirements.txt
-
-# Uygulamayı çalıştırma
-python3 src/cikarim.py
-
-# test-seti/ ile değerlendirme (repo kök dizininden; degerlendir.sh dosyasını çalıştırır)
+# test-seti/ ile değerlendirme (repo kök dizininden; model indirme, kurulum.sh ve degerlendir.sh'ı çalıştırır)
 sudo python3 olcum/calistir.py --takim ciceo
+
+# Canlı çıkarım: USB kameradan tespit (takımın klasöründen, kurulumdan sonra)
+sudo bash -c "source /opt/t3-edgeai-env && python3 src/cikarim.py --kaynak 0"
+
+# Ekran yoksa (SSH): çizimli videoyu ve kare başına tespitleri dosyaya yaz
+sudo bash -c "source /opt/t3-edgeai-env && python3 src/cikarim.py --kaynak 0 --kaydet cikti.mp4 --jsonl tespitler.jsonl"
+
+# IMU testi: 10 saniye, 100 Hz okuma
+python3 src/imu.py --sure 10 --hiz 100 --csv imu.csv
 ```
+
+Kod yapısı: `src/tespit.py` (model yükleme, ön işleme, çıkarım; TIDL yoksa CPU), `src/degerlendir.py` (test seti üzerinde mAP@0.5, sınıf başına AP, gecikme, FPS; `sonuc.json`), `src/cikarim.py` (canlı kamera), `src/imu.py` (ICM-20948 okuyucu).
 
 ## Model
 
-- **Mimari:** YOLOX-nano-lite (Texas Instruments'ın TIDL için uyarladığı YOLOX-nano: aktivasyonlar ReLU, depthwise yerine normal evrişim), giriş boyutu 416×416 RGB
-- **Model biçimi:** ONNX (TIDL 11.0 derlenmiş artefaktlar ile)
-- **Model dosyaları:** `model/` klasörü altında barındırılmaktadır.
-- **Görev türü:** Nesne tespiti, 13 sınıf (liste ve sıra: `test-seti/siniflar.txt`): kapı, merdiven, pencere, kitaplık, masa, sandalye, koltuk, ekran, yazıcı, çöp kutusu, duyuru panosu, tablo, saksı bitkisi
-- **Başarım metriği ve gerekçesi:** `mAP@0.5`; raporun doğruluğu, nesnelerin hem doğru sınıflandırılmasına hem de konumlarının (bounding box) doğru bulunmasına bağlı olduğu için ikisini tek metrikte ölçen mAP@0.5 seçilmiştir. Yol izi için ek metrikler (`ek_metrikler`): önceden ölçülmüş bir rotada mesafe hatası (%), dönüş açısı hatası (°) ve nesne sayım doğruluğu. *[Ek metrikler ilgili aşamalar tamamlanınca eklenecek]*
-- **Eğitim verisi:** Kendi çektiğimiz iç mekân videolarından ayıklanan ve elle etiketlenen kareler (YOLO `.txt`) *[çekim ve etiketleme sürüyor]*, ile açık lisanslı iki hazır veri setinden süzülen görüntüler:
-  - [Open Images V7](https://storage.googleapis.com/openimages/web/index.html) (etiketler CC BY 4.0, görüntüler çoğunlukla CC BY 2.0): 16.814 görüntü.
-  - [COCO 2017](https://cocodataset.org) (etiketler CC BY 4.0, görüntüler Flickr lisanslarıyla): 5.561 görüntü; yalnızca chair, couch, dining table, potted plant.
-  - Toplam 22.375 görüntü (train 20.156 / val 2.219), yaklaşık 78 bin kutu. Kaynak sınıflar bizim 13 sınıfa eşlenmiştir; toplu (group-of), çizim içi (depiction) ve kalabalık (iscrowd) kutulu görüntüler atılmıştır. Her görüntünün kaynağı, lisansı ve yazarı bir manifest dosyasında tutulur. İndirme ve dönüştürme: `training/veri_indir.py` (YOLO txt) ve `training/coco_json_yap.py` (eğitim için COCO JSON). Veri seti boyutu nedeniyle repoya eklenmemiştir; betiklerle yeniden üretilebilir.
-- **Test verisi:** Eğitimde hiçbir aşamada kullanılmayan, farklı bir gün/bölüm ya da mekânda çekilmiş en fazla 500 görüntü (`test-seti/` altında YOLO biçiminde).
-- **Eğitim süreci:** COCO üzerinde önceden eğitilmiş YOLOX-nano-lite ağırlıkları üzerinden ince ayar (*fine-tuning*) yapılmıştır. Eğitim, GPU'lu bir geliştirme bilgisayarında TI'nin [edgeai-mmdetection](https://github.com/TexasInstruments/edgeai-tensorlab/tree/main/edgeai-mmdetection) aracıyla yapılır (ortam kurulumu: `training/egitim_ortami_kur.sh`); veri hazırlama, eğitim ve ONNX dışa aktarma betikleri `training/` klasörü altındadır.
-- **Hızlandırıcıya derleme:** PyTorch modeli ONNX formatına aktarılmış, kalibrasyon alt kümesi kullanılarak TI Edge AI / TIDL 11.0 araç zinciri ile 16 bit kuantizasyon uygulanıp C7x/MMA hızlandırıcısına derlenmiştir (INT8 denenmiş, mAP@0.5'i ~0.03 düşürdüğü için 16 bit seçilmiştir).
-- **Hızlandırıcıda / CPU da çalışan kısım:** Evrişimli omurga (CSPDarknet) ve özellik piramidi (PAFPN) katmanları TIDL hızlandırıcısında (C7x DSP + MMA) çalışır; kutu çözme ve NMS (Non-Maximum Suppression) de TIDL meta mimari dosyasıyla hızlandırıcıda yapılır. CPU'da yalnızca görüntü ön işleme çalışır (269 düğümün tamamı C7x'te).
-- **Hazır model kullanıldıysa:** TI edgeai-modelzoo'daki COCO ile eğitilmiş YOLOX-nano-lite ağırlıkları (`od-8200`); mimari Megvii YOLOX'a dayanır.
+- **Mimari:** YOLOX-nano-lite (Texas Instruments'ın TIDL için uyarladığı YOLOX-nano: aktivasyonlar ReLU, depthwise yerine normal evrişim), giriş 416×416. Görüntü oran korunarak küçültülür, kalan alan dolgu ile tamamlanır.
+- **Model biçimi:** ONNX + TIDL 11.0 derlenmiş artefaktlar (16 bit).
+- **Model dosyaları:** HuggingFace: [ciceoo/ciceo-ic-mekan-yolox](https://huggingface.co/ciceoo/ciceo-ic-mekan-yolox) (`model.onnx`, `artifacts.tar.gz`); adresler ve SHA256 özetleri `model/indir.txt` içindedir.
+- **Görev türü:** Nesne tespiti, 13 sınıf (liste ve sıra: `test-seti/siniflar.txt`): kapı, merdiven, pencere, kitaplık, masa, sandalye, koltuk, ekran, yazıcı, çöp kutusu, duyuru panosu, tablo, saksı bitkisi.
+- **Başarım metriği ve gerekçesi:** `mAP@0.5`. Tarifin doğruluğu nesnelerin hem doğru sınıflandırılmasına hem de görüntüdeki konumlarının (sağ/sol/önde) doğru bulunmasına bağlıdır; mAP@0.5 ikisini tek metrikte ölçer. 0.5 IoU eşiği, tarif için yeterli konum hassasiyetini verir ve kutu sınırları belirsiz nesnelerde (pencere, pano) etiketleyiciler arası farkı aşırı cezalandırmaz.
+- **Eğitim verisi:** Toplam 25.177 görüntü (eğitim 22.848, doğrulama 2.329), YOLO `.txt` ve COCO JSON biçiminde:
+  - **Hazır veri (açık lisanslı):** [Open Images V7](https://storage.googleapis.com/openimages/web/index.html) (etiketler CC BY 4.0, görüntüler çoğunlukla CC BY 2.0) ve [COCO 2017](https://cocodataset.org) (etiketler CC BY 4.0, görüntüler Flickr lisanslarıyla; yalnızca chair, couch, dining table, potted plant) setlerinden süzülen 22.375 görüntü, yaklaşık 78 bin kutu. Kaynak sınıflar bizim 13 sınıfa eşlenmiş; toplu (group-of), çizim içi (depiction) ve kalabalık (iscrowd) kutulu görüntüler atılmıştır. Her görüntünün kaynağı, lisansı ve yazarı bir manifest dosyasında tutulur. İndirme ve dönüştürme: `training/veri_indir.py`, `training/coco_json_yap.py`.
+  - **Kendi çekimlerimiz:** Kütüphane ve fakülte koridorlarında telefonla çekilmiş 783 görüntü: 417 fotoğraf (14 Aralık, 4160×3120, uzun kenarı 1280'e küçültülmüş) ve 49 videodan (1080p) seçilen 366 kare. Etiketleme yarı otomatiktir: Grounding DINO ve kendi modelimizle ön etiket, ardından sınıf ızgaralarıyla kutu kutu gözden geçirme ve düzeltme. Etiket kuralları: duyuru panosu tek kutu, afiş/poster "tablo", çok bölmeli pencerede her çerçeve ayrı "pencere", yön levhası ve beyaz tahta etiketlenmez. Tüm yüzler bulanıklaştırılmıştır (`training/kare_cikar.py`, YuNet). Kendi çekimlerimizin 673'ü eğitime (hazır verinin içinde etkisi kaybolmasın diye 4 kez çoğaltılarak), 110'u doğrulamaya ayrılmıştır. Doğrulama kümesi eğitimden farklı çekim oturumlarından (ayrı videolar ve ayrı dakikalardaki fotoğraflar) oluşur.
+  - Veri seti boyutu ve kişisel veri riski nedeniyle repoya eklenmemiştir; hazır veri betiklerle yeniden üretilebilir. Kendi çekim hattı: `kare_cikar.py` → `on_etiket.py` / `on_etiket_dino.py` → elle düzeltme (`xal_etiket.py`) → `veri_birlestir.py`.
+- **Test verisi:** `test-seti/` altında 167 görüntü, 1142 kutu ([Test Seti Biçimleri](https://docs.t3gemstone.org/tr/competitions/t3-gemstone-challenge/edge-ai/test-set-formats)'ne uygun: `goruntuler/*.jpg`, `etiketler/*.txt` YOLO biçimi, `siniflar.txt`). Ana kütüphanenin eğitim çekimlerinde bulunmayan bir bölümünde, 20 Aralık 2026'da telefonla çekilen 20 videodan (1080p, yatay, toplam ~5,5 dk) alınmıştır; bu görüntülerin hiçbiri eğitimde ya da doğrulamada kullanılmamıştır. Her videodan saniyede en net kare seçilmiş, bulanık ve neredeyse aynı kareler atılmış, kalan karelerin her ikincisi alınmıştır (ardışık kareler ~2 sn arayla). Etiketleme: ön etiket **yalnızca Grounding DINO** ile yapılmıştır (kendi modelimizin tahminleri test etiketlerine taraf tutmasın diye kullanılmamıştır), ardından kutular sınıf ızgaralarıyla gözden geçirilmiş ve her kare X-AnyLabeling'de elle kontrol edilip düzeltilmiştir. Etiket kuralları eğitim verisiyle aynıdır. Sınıf başına kutu: sandalye 374, masa 207, kitaplık 139, ekran 125, pencere 113, kapı 100, çöp kutusu 60, duyuru panosu 13, merdiven 7, tablo 4; bu bölümde koltuk, yazıcı ve saksı bitkisi bulunmadığı için test setinde bu üç sınıf yoktur (mAP yalnızca sette bulunan 10 sınıf üzerinden hesaplanır). Yüzler kare çıkarılırken bulanıklaştırılmış, ardından düşük eşikli ikinci bir yüz taramasıyla elle kontrol edilmiştir.
+- **Eğitim süreci:** Model eğitilmiştir (ince ayar). Başlangıç noktası TI'nin COCO üzerinde eğitilmiş YOLOX-nano-lite ağırlıklarıdır. Ortam: RTX 4050 Laptop GPU, TI [edgeai-mmdetection](https://github.com/TexasInstruments/edgeai-tensorlab/tree/main/edgeai-mmdetection) (kurulum: `training/egitim_ortami_kur.sh`). Üç tur yapılmıştır:
+  1. Hazır veriyle 60 epoch, lr 0.005, batch 32 (~3,8 saat).
+  2. Bu modelden devamla, 417 kütüphane fotoğrafı eklenerek 20 epoch, lr 0.002 (~1,4 saat).
+  3. 1. turun modelinden devamla, tüm kendi çekimlerimiz eklenerek 20 epoch, lr 0.002, son 5 epoch mozaiksiz (~4,5 saat). Teslim edilen model budur (20. epoch).
+
+  Turlar, eğitimde kullanılmayan 110 görüntülük kütüphane doğrulama kümesinde karşılaştırılmıştır (float ONNX, mAP@0.5): 1. tur 0,483 → 2. tur 0,724 → 3. tur 0,746. Betikler: `training/egitim.sh`, ayarlar `training/configs/yolox_nano_lite_ciceo.py`.
+- **Hızlandırıcıya derleme:** PyTorch modeli ONNX'e aktarılmış (`training/onnx_aktar.sh`; kart onnxruntime 1.15 ile uyum için IR 8, opset 17), ardından TI edgeai-tidl-tools 11_00_06_00 ile 25 görüntülük kalibrasyon kümesi kullanılarak **16 bit** kuantize edilip C7x/MMA için derlenmiştir (`training/tidl_derle.py`). INT8 de denenmiştir: kartta ölçümde 16 bite göre mAP@0.5'i ~0,03 düşürdüğü için 16 bit seçilmiştir (INT8 13,8 ms, 16 bit 20,7 ms model süresi; ikisi de gerçek zamanın çok üstünde).
+- **Hızlandırıcıda / CPU'da çalışan kısım:** Modelin tamamı tek alt grafik olarak TIDL hızlandırıcısında (C7x DSP + MMA) çalışır; CPU'ya düşen katman yoktur. Omurga (CSPDarknet), özellik piramidi (PAFPN) ve tespit başlığına ek olarak kutu çözme ve NMS (Non-Maximum Suppression) de TIDL meta mimari dosyasıyla (`.prototxt`) hızlandırıcıda yapılır. CPU'da yalnızca görüntü ön işleme (küçültme, dolgu) ve kutuların özgün görüntü boyutuna geri ölçeklenmesi çalışır.
+- **Hazır model kullanıldıysa:** TI edgeai-modelzoo'daki COCO ile eğitilmiş YOLOX-nano-lite ağırlıkları (`od-8200`, BSD-3-Clause); mimari Megvii YOLOX'a (Apache-2.0) dayanır. Bu ağırlıklar yalnızca ince ayarın başlangıç noktasıdır.
 
 ## Sonuçlar
 
-`olcum/calistir.py` ile `test-seti/` üzerinde elde edilen sonuçlar (`sonuc.json`).
+`olcum/calistir.py` ile `test-seti/` üzerinde, T3 Gemstone O1 kartında elde edilen sonuçlar (`sonuc.json`):
 
 | | Değer |
 |---|---|
-| mAP@0.5 | *[Eğitim ve kart ölçümü sonrası doldurulacak]* |
-| FPS | *[Eğitim ve kart ölçümü sonrası doldurulacak]* |
-| Gecikme ortalama / p95 (ms) | *[Eğitim ve kart ölçümü sonrası doldurulacak]* |
+| mAP@0.5 | *[kart ölçümü sonrası doldurulacak; PC benzetimi: 0,407]* |
+| FPS | *[kart ölçümü sonrası doldurulacak]* |
+| Gecikme ortalama / p95 (ms) | *[kart ölçümü sonrası doldurulacak]* |
+
+**Test setinde doğruluk** (167 görüntü, derlenmiş 16 bit model, TIDL'nin PC benzetimiyle; benzetim kartla birebir aynı tespitleri verir): **mAP@0.5 0,407** (float ONNX 0,398). Skor eşiği 0,3'te kesinlik 0,70, duyarlılık 0,36. Sınıf başına AP@0.5: merdiven 0,74, çöp kutusu 0,61, pencere 0,57, sandalye 0,51, kitaplık 0,48, ekran 0,40, masa 0,40, duyuru panosu 0,17, kapı 0,15, tablo 0,03 (yalnızca 4 kutu).
+
+Test setindeki sonuç, aşağıdaki kütüphane doğrulama kümesindekinden (0,757) belirgin biçimde düşüktür. Doğrulama kümesi eğitimle aynı günlerde ve aynı bölümlerde çekilmişti; test seti ise modelin hiç görmediği bir bölümden ve başka bir günden gelir, yani modelin yeni bir mekâna genellemesini ölçer. Hata örneklerine bakarak gördüğümüz olası nedenler: (1) bu bölümde eğitim çekimlerimizde az bulunan mobilya ve yapı öğeleri vardır (cam bölmeli çalışma masaları, kırmızı yuvarlak koltuklar, oval pencereler, ahşap kaplı kapılar); (2) kapılar sıklıkla duvarla aynı renkte ve kenardan görünür, duyuru panoları ise afişlerle karışır; (3) sahneler kalabalıktır (karede ortalama ~7 nesne, sıra sıra dizili, birbirini örten sandalye ve masalar), bu da küçük ve kısmen görünen nesnelerin kaçırılmasına yol açar (duyarlılık 0,36, kesinlik 0,70: model bulduğu nesnelerde çoğunlukla haklıdır, asıl sorun kaçırdıklarıdır). Daha fazla ve daha çeşitli mekândan kendi çekimimiz, bu farkı kapatmanın en doğrudan yoludur.
+
+Test setinden önceki ara sonuçlar:
+
+- **Kütüphane doğrulama kümesi** (110 görüntü, eğitimde kullanılmadı, derlenmiş 16 bit model, TIDL'nin PC benzetimiyle): **mAP@0.5 0,757**. Sınıf başına AP@0.5: ekran 0,99, çöp kutusu 0,93, kitaplık 0,90, merdiven 0,89, pencere 0,87, sandalye 0,79, masa 0,64, yazıcı 0,61, kapı 0,59, tablo 0,36 (duyuru panosu ve saksı bitkisi bu kümede yok). TIDL'nin PC benzetimi, kartla birebir aynı sonucu verir (1. tur modeliyle 500 görüntüde doğrulanmıştır).
+- **Kart üzerinde hız** (1. tur modeli; aynı mimari ve aynı 16 bit derleme ayarları olduğundan teslim edilen model için de geçerlidir): yalnızca model süresi 20,7 ms (~48 FPS).
 
 ## Demo videosu
 
-*[Kart ulaştığında 30–90 saniyelik kesintisiz canlı çalışma videosunun YouTube bağlantısı eklenecek]*
+*[30–90 saniyelik kesintisiz canlı çalışma videosunun YouTube bağlantısı eklenecek]*
 
 ## Bu yarışmadaki katkı
 
@@ -71,7 +99,7 @@ Proje bu yarışma için geliştirilmiştir.
 
 ## Kullanılan yapay zekâ araçları
 
-Kod iskeleti oluşturma, veri bölme betikleri ve dokümantasyon düzenleme süreçlerinde büyük dil modeli (LLM) asistanlarından yararlanılmıştır.
+Kod yazımı (veri hattı, eğitim ve derleme betikleri, değerlendirme ve çıkarım kodu), hata ayıklama ve dokümantasyon süreçlerinde büyük dil modeli (LLM) asistanından (Claude) yararlanılmıştır. Kendi çekimlerimizin etiket kontrolünde, ön etiketlerin sınıf ızgaraları hâlinde gözden geçirilmesinde de aynı asistan kullanılmış; sonuçları kesinleşmeyen kareler eğitime alınmamıştır. Test setinde de aynı asistan ön etiketleri ızgaralarla gözden geçirip açıkça yanlış kutuları ayıklamış, emin olmadıklarını işaretlemiştir; test setinin her karesi ayrıca takım tarafından elle kontrol edilip düzeltilmiştir. Ön etiketlemede açık kaynak Grounding DINO modeli kullanılmıştır.
 
 ## Takım ve lisans
 
@@ -79,8 +107,13 @@ Kod iskeleti oluşturma, veri bölme betikleri ve dokümantasyon düzenleme sür
 - **Takım Kaptanı:** ciceoo
 - **Üyeler:** Yok
 - **Danışman:** Yok
-- **Lisans:** Bu repodaki çalışmalar referans repodaki lisans koşullarına tabidir; [LICENSE](LICENSE) dosyasına bakın.
+- **Lisans:** Bu repodaki çalışmalar referans repodaki lisans koşullarına tabidir; [LICENSE](LICENSE) dosyasına bakın. HuggingFace'teki model dosyaları MIT lisanslıdır.
 - **Üçüncü taraf model, veri seti ve kütüphaneler:**
   - *YOLOX* (Megvii) — Lisans: Apache-2.0
-  - *edgeai-tensorlab* (Texas Instruments; edgeai-mmdetection, edgeai-modeloptimization, YOLOX-nano-lite) — Lisans: BSD-3-Clause; dayandığı *mmdetection* (OpenMMLab) — Lisans: Apache-2.0
-  - *OpenCV, NumPy, ONNX Runtime* — Lisans: Apache-2.0 / BSD-3-Clause
+  - *edgeai-tensorlab* (Texas Instruments; edgeai-mmdetection, edgeai-modelzoo YOLOX-nano-lite ağırlıkları) — Lisans: BSD-3-Clause; dayandığı *mmdetection* (OpenMMLab) — Lisans: Apache-2.0
+  - *edgeai-tidl-tools* (Texas Instruments) — Lisans: Texas Instruments Text File License
+  - *Open Images V7* (Google) — Etiketler CC BY 4.0, görüntüler CC BY 2.0
+  - *COCO 2017* — Etiketler CC BY 4.0, görüntüler Flickr kullanım koşulları
+  - *Grounding DINO* (IDEA Research, ön etiketleme) — Lisans: Apache-2.0
+  - *YuNet* (OpenCV Zoo, yüz bulanıklaştırma) — Lisans: MIT
+  - *OpenCV, NumPy, ONNX Runtime* — Lisans: Apache-2.0 / BSD-3-Clause / MIT

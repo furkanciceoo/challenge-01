@@ -35,24 +35,41 @@ Her aşama kendi başına teslim edilebilir olmalı; zaman yetmezse son tamamlan
 - Fine-tuning yalnızca tespit modelini geliştirir; 2–4. aşamalar ayrı koddur, modeli yeniden eğitmez.
 - Kapsam soruları ve cevapları: `docs/kapsam-sorulari.md` (sınıflar, mekân vb. orada kesinleşir).
 
-## Güncel durum (2026-12-19) — yeni oturumda önce burayı ve tumNotlar.txt'nin sonunu oku
-Teslim: **20 Aralık 23.59**. Kalan zorunlu işler (sırayla):
-1. **Model teslimi:** nano_v3 (aşağıda) → `onnx_aktar.sh` → `tidl_derle.py` (16 bit) → PC benzetimiyle
-   `kutuphane_val` doğrulaması → `training/model_paketle.sh <tidl> ciceoo/ciceo-ic-mekan-yolox
-   ~/egitim/teslim` → kullanıcı `model.onnx` + `artifacts.tar.gz`'yi HuggingFace'e tarayıcıdan yükler
-   (depo **ciceoo/ciceo-ic-mekan-yolox**, public, MIT; token isteme/yazdırma) → `model/indir.txt`
-   (paketleme çıktısı) → `curl` ile indirip SHA256 doğrula → `kontrol.py` temiz olmalı.
-2. **Kart:** kullanıcının kartında `sudo python3 olcum/calistir.py --takim ciceo` (önce sahte test seti
-   olarak `~/veri_v4/kutuphane_val` kullanılabilir) + `src/cikarim.py` canlı USB kamera denemesi.
-   Kart bağlantısı/Edge AI kurulumu henüz doğrulanmadı (GemImager, USB-C gadget `gemstone@192.168.7.2`).
-3. **Test seti (20 Ara sabahı kullanıcı getirecek):** ≤500 görüntü, eğitimden ayrı gün/bölüm → ön
-   etiket (`on_etiket.py` + `on_etiket_dino.py`) → Claude sınıf ızgarasıyla kontrol → zor kareler
-   kullanıcıya X-AnyLabeling'de (`xal_etiket.py hazirla/al`, `xal_etiketle.sh`) → `test-seti/goruntuler`,
-   `etiketler` (yüzler bulanık).
-4. README tablosu (mAP/FPS/gecikme), `[...]` yerleri, demo videosu (30–90 sn), `tumNotlar.txt`, commit önerisi.
-- İsteğe bağlı (zaman kalırsa): 180 zor kare (`~/cekimler/v3_zor`, X-AnyLabeling'de "checked" olanlar
-  alınır; 2026-12-19 itibarıyla 0 işaretli) + ikinci eğitim. Yeni model yalnızca kutuphane_val'de
-  açıkça daha iyiyse; HF dosyası ve `indir.txt` SHA256'sı **her zaman birlikte** güncellenir.
+## Güncel durum (2026-12-19 akşam) — yeni oturumda önce burayı ve tumNotlar.txt'nin sonunu oku
+Teslim: **20 Aralık 23.59**. Durum ve kalan işler (sırayla):
+1. **Model teslimi: BİTTİ.** nano_v3 ep20 → 16 bit TIDL → HF `ciceoo/ciceo-ic-mekan-yolox` (`model.onnx`,
+   `artifacts.tar.gz`) → `model/indir.txt`; curl ile indirilip SHA256 doğrulandı, `kontrol.py` uygun.
+   Yeni model yüklenirse HF dosyası ve `indir.txt` SHA256'sı **her zaman birlikte** güncellenir.
+2. **Kendi kart (O1, no 0377): AÇILDI, kurulum yarım.** eMMC'ye v2026.1 Minimal (özel imaj) yazıldı;
+   USB gadget çalışıyor: PC `enx02123456789a` 192.168.7.59, kart `gemstone@192.168.7.2`, SSH açık,
+   seri `/dev/ttyACM0`. Sıradaki adımlar (aşağıdaki "Kendi kartımız" bölümü):
+   a) kullanıcı `ssh-copy-id gemstone@192.168.7.2` (şifreyi kullanıcı girer; Claude şifre istemez),
+   b) kartta sürüm/durum kontrolü, c) **internet paylaşımı (kullanıcının seçimi: PC'nin eduroam'ını USB
+   üzerinden paylaşmak)**: PC'de kullanıcı çalıştırır → `sudo sysctl -w net.ipv4.ip_forward=1`,
+   `sudo iptables -t nat -A POSTROUTING -s 192.168.7.0/24 -o wlp3s0 -j MASQUERADE`, ufw açık olduğu için
+   `sudo ufw route allow in on enx02123456789a out on wlp3s0`; kartta varsayılan rota 192.168.7.59 ve DNS
+   (kart tarafında NetworkManager/gadget ayarına bakıp kalıcı olmayan şekilde yap), d) `sudo apt update &&
+   sudo apt install t3-gem-o1-edgeai git` + overlay kontrolü (gerekirse resmî rehberdeki gibi uEnv.txt'ye
+   `k3-am67a-t3-gem-o1-edgeai-apps.dtbo`; kendi kartta serbest, uzak kartta yasak) + reboot →
+   `TIDLExecutionProvider` doğrula, e) repo + geçici test seti (`~/veri_v4/kutuphane_val`) ile
+   `sudo python3 olcum/calistir.py --takim ciceo` (beklenen mAP ≈0.757) + `cikarim.py` USB kamera.
+   sudo şifresi: komutları kullanıcıya ver ya da kullanıcı isterse geliştirme süresince NOPASSWD sudoers.
+3. **Test seti: DARBOĞAZ.** Kullanıcıya 19 Ara'da çekim listesi verildi: kütüphanenin hiç çekilmemiş bir
+   bölümü, ~10–15 dk 1080p30 yatay video + demo için 2 rota videosu (60–90 sn); öncelikli sınıflar
+   notice_board, potted_plant, sofa, printer. Videolar `~/cekimler/2026-12-19_<bölüm>_test/` ve
+   `~/cekimler/2026-12-19_rota/` klasörlerine gelecek. Sonra: kare_cikar (yüz bulanık) → ön etiket
+   (`on_etiket.py` + `on_etiket_dino.py`) → Claude sınıf ızgarasıyla kontrol → zor kareler kullanıcıya
+   X-AnyLabeling (`xal_etiket.py hazirla/al`) → `test-seti/goruntuler`, `etiketler`. Önerildi ama henüz
+   yapılmadı: (i) 110'luk kutuphane_val'i yedek test seti olarak `test-seti/`'ne koymak (aynı günler,
+   README'de belirtilmeli), (ii) iş hattını eski bir videoyla prova etmek.
+4. **README:** 19 Ara'da yeniden yazıldı (kapsam = yalnızca 1. aşama, 2–4 yapılmadı). Kalan yer tutucular:
+   powerbank modeli (kullanıcıdan), test verisi, sonuç tablosu (kart ölçümü), demo videosu. Başlık
+   değişikliği önerildi ("Kart Üzerinde İç Mekân Nesne Tespiti: Bina İçi Tarif İçin Görsel Algı"),
+   karar kullanıcıda.
+5. **Demo videosu (30–90 sn):** kendi kartta `cikarim.py --kaynak 0 --kaydet` ile canlı; olmazsa rota
+   videosunu kartta işletip `--kaydet` (README'de kayıtlı video olduğu yazılır).
+6. **Commit bekliyor** (kullanıcı atar): CLAUDE.md, tumNotlar.txt, README.md, model/indir.txt.
+- İsteğe bağlı: 180 zor kare (`~/cekimler/v3_zor`, 0 işaretli) + ikinci eğitim: önerilmiyor (süre).
 
 Modeller ve sonuçlar:
 - `nano_v3` (2026-12-16/19): nano_v1'den, `~/veri_v4` (hazır veri + 417 kütüphane fotoğrafı + 366
@@ -162,8 +179,26 @@ Sıra (betikler `training/` altında):
 - Referans sürümler (kurulum sonrası): `t3-gem-o1-edgeai 11.0-3`, `arm-tidl-j722s 11.0.0-2`,
   `t3-onnxruntime 1.15.0-3`; ortamda numpy 1.26.4, cv2 4.5.4, onnxruntime 1.15.0.
 
+## Kendi kartımız (O1, no 0377) — kurulum notları
+- Güç/veri: kartın **J1** USB-C'si (yeşil klemens J4'ün yanı; "Güç ve Konsol"). Dizüstü USB-A'dan ve
+  USB-A adaptörden güç almadı; USB-C ↔ USB-C kabloyla dizüstü USB-C'den çalışıyor. **İlk C-C kablo
+  yalnızca şarj kablosuydu** (kernel "high-speed device" görüp `error -71` veriyordu); veri destekli
+  kabloyla düzeldi. -71 görülürse önce kabloyu değiştir.
+- Mandallar (kartın arkası, "BOOT MODE 0-15", sol SW2 = bit 0–7, sağ SW3 = bit 8–15; ON = "ON" yazısına
+  doğru): **DFU** SW2 1,2,5,7 ON; **eMMC** SW2 1,2,4,7 ON; SW3 hep OFF. Mandal yalnızca güç kesikken.
+- DFU'da `0451:6165 "J7AEN DFU"` görünür; ROM ~60 sn'de bir kendini yeniler (normal).
+- LED: J1/J24 yanı yeşil = USB gücü normal; HDMI (J17) yanı PWR kırmızı/ACT yeşil yanıp sönme = OS açık;
+  iki turuncu sürekli = boot'ta bekliyor (DFU'da beklenen). Güç düğmesi SW1 (sol kenar; 15 sn + kısa bas).
+- Imager: `~/kart_kurulum/T3-Gemstone-Imager-1.2.0.AppImage --appimage-extract-and-run` (libfuse2 yok);
+  `libopengl0` gerekti (kullanıcı kurdu). Imager listesinde yalnızca v2026.3 var; referans v2026.1 Minimal
+  `~/kart_kurulum/gemstone-minimal-v2026.1-ubuntu-jammy-t3-gem-o1.img.xz` "Use custom" ile yazıldı.
+  Özelleştirme: hostname gemstone, parola (kullanıcıda), SSH + Gadgets açık, Wi-Fi YOK, disk şifreleme YOK.
+- Ağ: PC eduroam'da (`wlp3s0`, 10.203.x; kurumsal, Imager'a yazılamaz). Kart interneti PC paylaşımıyla.
+- Forum referansları: 986 (hiç LED yoksa güç/kablo), 924 (USB-C PD 9V/3A, değilse 5V/3A), 873/959 (DFU).
+
 ## Uzak erişim kartları (randevu sistemi)
-- Claude'un karta erişimi yok: kartta çalışacak adımlar için kullanıcıya komutu ver, çıktıyı iste.
+- Uzak kartlara Claude bağlanmaz: kartta çalışacak adımlar için kullanıcıya komutu ver, çıktıyı iste.
+  (Kendi kartımıza ise kullanıcı `ssh-copy-id` yaptıktan sonra Claude SSH ile bağlanabilir.)
   Kartta tam ölçüm (kullanıcı çalıştırır): `sudo python3 olcum/calistir.py --takim ciceo`
 - Kartlar **Desktop** imajıyla gelir (Edge AI paketi yok, C7x'ler `offline`, `cv2`/`onnxruntime` yok).
   Her randevuda: `sudo apt update && sudo apt install t3-gem-o1-edgeai`, sonra `sudo reboot`
