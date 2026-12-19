@@ -1,0 +1,2 @@
+model.onnx https://huggingface.co/ciceoo/ciceo-ic-mekan-yolox/resolve/main/model.onnx f5809388c87d2ed581a6ad58de56393e28d901cca17df52b2e8e192d2872d75c
+artifacts.tar.gz https://huggingface.co/ciceoo/ciceo-ic-mekan-yolox/resolve/main/artifacts.tar.gz d8ee7e11f4dd11a375f45586424758df1cea86f03f4caefcbc1b2e05ad8bd4a3

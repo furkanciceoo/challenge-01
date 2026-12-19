@@ -60,7 +60,9 @@ Modeller ve sonuçlar:
   arka plan işi ölüyor: uzun işleri oturum kapanmadan bitir ya da `setsid nohup` ile başlat), 19 Ara'da
   `--resume` ile **tamamlandı**. veri_v4 val mAP@0.5: ep5 0.525, ep10 0.560, ep15 0.583, ep20 0.583
   (mAP 0.372). Ağırlıklar `~/egitim/calismalar/nano_v3/epoch_20.pth` ve `best_..._epoch_15.pth`: ikisi
-  eşit; sıradaki adım ikisini (ve nano_v2_foto'yu) kutuphane_val'de karşılaştırıp en iyisini aktarmak.
+  eşit. kutuphane_val float mAP@0.5: v1 0.4825, v2_foto 0.7235, v3 ep15/ep20 0.7458 → **ep20 seçildi**,
+  `~/egitim/aktarim/nano_v3_ep20/` (ONNX + `tidl/` 16 bit, tek alt grafik, CPU'ya düşen yok), TIDL
+  benzetimi kutuphane_val **0.7567**. Paketlendi, HF'ye yüklendi, SHA256 doğrulandı, `model/indir.txt` hazır, `kontrol.py` uygun (2026-12-19) → madde 1 bitti.
 - `~/veri_v4/kutuphane_val` (110 görüntü, test seti biçiminde; val videoları VID_20261216_144216,
   _142845, _174449 + img_20261214_2036/2051): nano_v1 TIDL 16 bit (PC benzetimi) mAP@0.5 **0.485**.
   notice_board ve potted_plant bu kümede yok. Modeller hep bu kümede karşılaştırılır.

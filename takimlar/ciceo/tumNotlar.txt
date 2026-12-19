@@ -645,3 +645,12 @@ artık hızlandırıcıda yapıldığı işlendi; eski ayrıntılar sadeleştiri
   ölçüm -> README + video + repo düzeni. İkinci eğitim yalnızca zaman kalırsa.
 - nano_v3 tamamlandı: epoch 20 val mAP@0.5 0.583 (mAP 0.372), ep15 ile eşit. Sıradaki: ep15/ep20/
   nano_v2_foto'yu kutuphane_val'de karşılaştır -> en iyisini ONNX + TIDL 16 bit -> paketle -> HF.
+- kutuphane_val (110 görüntü) karşılaştırması, float ONNX mAP@0.5: nano_v1 0.4825, nano_v2_foto 0.7235,
+  nano_v3 ep15 0.7458, ep20 0.7458 (eşit; ep20 seçildi: son ağırlık, printer/trash_can biraz iyi).
+- nano_v3 ep20 -> ~/egitim/aktarim/nano_v3_ep20 (ONNX) -> TIDL 16 bit (~13.5 dk; tek alt grafik,
+  CPU'ya düşen düğüm yok). PC benzetimi kutuphane_val mAP@0.5 0.7567 (nano_v1 TIDL 0.485'ti).
+  Sıradaki: model_paketle.sh -> HF yükleme -> indir.txt -> SHA256 doğrulama -> kontrol.py.
+- Paketlendi (~/egitim/teslim): model.onnx (9.0 MB) + artifacts.tar.gz (4.1 MB, tempDir hariç);
+  satırlar model/indir.txt'ye kopyalandı. HF yüklemesi kullanıcıda.
+- HF'ye yüklendi (kullanıcı); curl ile indirildi, iki dosyanın SHA256'sı indir.txt ile aynı;
+  olcum/kontrol.py --takim ciceo: uygun. Sıradaki: kartta calistir.py + cikarim.py.
