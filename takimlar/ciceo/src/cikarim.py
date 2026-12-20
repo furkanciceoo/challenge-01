@@ -41,7 +41,9 @@ def kaynagi_ac(kaynak, genislik, yukseklik, fps):
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, genislik)
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, yukseklik)
         cap.set(cv2.CAP_PROP_FPS, fps)
-        cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # eski kareler birikmesin: hep en yeni kare
+        # Tek arabellekte sürücü kareyi doldururken okunamıyor ve her ikinci kare kaçıyor (30 -> 15 FPS).
+        # KameraOkuyucu arabelleği sürekli boşalttığı için birkaç arabellek gecikme biriktirmez.
+        cap.set(cv2.CAP_PROP_BUFFERSIZE, 3)
         canli = True
     else:
         yol = os.path.expanduser(kaynak)
@@ -54,6 +56,36 @@ def kaynagi_ac(kaynak, genislik, yukseklik, fps):
     if not cap.isOpened():
         sys.exit(f"HATA: kaynak açılamadı: {kaynak}")
     return cap, canli
+
+
+class KameraOkuyucu:
+    """Kameradan arka planda sürekli kare okur (MJPG çözme CPU'da ~35 ms); ana döngü model çalışırken
+    bir sonraki kare hazırlanır. oku() hep en yeni kareyi verir, aynı kareyi iki kez vermez."""
+
+    def __init__(self, cap):
+        self.cap, self.kare, self.no, self.bitti = cap, None, 0, False
+        self.kosul = threading.Condition()
+        threading.Thread(target=self._dongu, daemon=True).start()
+
+    def _dongu(self):
+        while not self.bitti:
+            ok, kare = self.cap.read()
+            if not ok:
+                time.sleep(0.01)
+                continue
+            with self.kosul:
+                self.kare, self.no = kare, self.no + 1
+                self.kosul.notify_all()
+
+    def oku(self, son_no, zaman_asimi=2.0):
+        with self.kosul:
+            self.kosul.wait_for(lambda: self.no != son_no, timeout=zaman_asimi)
+            if self.no == son_no:
+                return False, None, son_no
+            return True, self.kare, self.no
+
+    def kapat(self):
+        self.bitti = True
 
 
 def ciz(img, tespitler, fps_metni):
@@ -82,6 +114,9 @@ class Yayin:
     def __init__(self, port, kalite=80):
         self.kalite, self.jpeg, self.no = kalite, None, 0
         self.kosul = threading.Condition()
+        # JPEG sıkıştırma (~27 ms) ana döngüyü bekletmesin: ayrı iş parçacığında, hep en son kare.
+        self.ham, self.ham_no, self.ham_kosul = None, 0, threading.Condition()
+        threading.Thread(target=self._sikistir, daemon=True).start()
         yayin = self
 
         class Isleyici(BaseHTTPRequestHandler):
@@ -117,11 +152,21 @@ class Yayin:
         threading.Thread(target=self.sunucu.serve_forever, daemon=True).start()
 
     def gonder(self, kare):
-        ok, buf = cv2.imencode(".jpg", kare, [cv2.IMWRITE_JPEG_QUALITY, self.kalite])
-        if ok:
-            with self.kosul:
-                self.jpeg, self.no = buf.tobytes(), self.no + 1
-                self.kosul.notify_all()
+        with self.ham_kosul:
+            self.ham, self.ham_no = kare, self.ham_no + 1
+            self.ham_kosul.notify_all()
+
+    def _sikistir(self):
+        son = 0
+        while True:
+            with self.ham_kosul:
+                self.ham_kosul.wait_for(lambda: self.ham_no != son)
+                kare, son = self.ham, self.ham_no
+            ok, buf = cv2.imencode(".jpg", kare, [cv2.IMWRITE_JPEG_QUALITY, self.kalite])
+            if ok:
+                with self.kosul:
+                    self.jpeg, self.no = buf.tobytes(), self.no + 1
+                    self.kosul.notify_all()
 
     def kapat(self):
         self.sunucu.shutdown()
@@ -164,6 +209,8 @@ def main():
         print(f"yayın: http://<kart-adresi>:{args.yayin}  (USB ile bağlı PC'den: http://192.168.7.2:{args.yayin})",
               flush=True)
     jsonl = open(args.jsonl, "w", encoding="utf-8") if args.jsonl else None
+    okuyucu = KameraOkuyucu(cap) if canli else None  # canlı kamerada kare alma modelle paralel
+    okunan_no = 0
 
     alma_ms, model_ms, toplam_ms = [], [], []
     sayac = {c: 0 for c in range(len(SINIFLAR))}
@@ -172,7 +219,10 @@ def main():
     try:
         while True:
             t0 = time.perf_counter()
-            ok, kare = cap.read()
+            if okuyucu:
+                ok, kare, okunan_no = okuyucu.oku(okunan_no)  # yeni kare gelene kadar bekler
+            else:
+                ok, kare = cap.read()
             t1 = time.perf_counter()
             if not ok:
                 if canli:
@@ -214,6 +264,9 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
+        if okuyucu:
+            okuyucu.kapat()
+            time.sleep(0.1)
         cap.release()
         if yayin:
             yayin.kapat()
@@ -227,7 +280,7 @@ def main():
     gecen = time.perf_counter() - baslangic
     print(f"\n{kare_no} kare, {gecen:.1f} s -> uçtan uca {kare_no / gecen if gecen else 0:.1f} FPS "
           f"({'hızlandırıcı' if tespitci.hizlandirici else 'CPU'})")
-    print(ozet("kare alma", alma_ms))
+    print(ozet("kare bekleme" if okuyucu else "kare alma", alma_ms))
     print(ozet("model", model_ms))
     print(ozet("uçtan uca (kare başı)", toplam_ms))
     print("tespit sayıları (eşik %.2f): " % args.esik

@@ -701,3 +701,25 @@ artık hızlandırıcıda yapıldığı işlendi; eski ayrıntılar sadeleştiri
 - src/cikarim.py --yayin PORT: MJPEG HTTP yayını (standart kütüphane); PC'de Python 3.10 ile denendi.
 - Demo: kullanıcı 2-3 klip birleştirmek istedi; kural "kesintisiz ve kurgusuz" -> tek çekim önerildi.
   A4 çıktı yapıştırma önerilmedi. Kart henüz bağlanmadı; sıradaki: kart kurulumu (CLAUDE.md "Kalan").
+- (öğleden sonra) Şablon karşılaştırması: README'ye kurulum komutları (indir.txt -> curl + sha256sum -c ->
+  kurulum.sh; PC'de ve kartta denendi), Takım Kaptanı GitHub adı furkanciceoo, demo açıklamasına "test verisi
+  avantaj sağlamaz" cümlesi. Commit 704c728 (öncesinde test seti + README önceki commit'e amend: d26e8ed).
+- Kart (O1 no 0377) kurulumu tamamlandı: 19 Ara apt kurulumunda t3-gem-o1-edgeai postinst'teki pip internetsizlikten
+  yarım kalmış + /usr/local/lib/python3.10/dist-packages'ta METADATA'sız bozuk dist-info'lar (flatbuffers, mpmath,
+  urllib3) -> silindi, `sudo dpkg --configure -a` -> ort 1.15.0 + TIDLExecutionProvider, numpy 1.26.4, cv2 4.5.4.
+  Kartın geçici interneti: PC'de kullanıcı ip_forward + MASQUERADE + ufw route allow; kartta default via
+  192.168.7.59 ve DNS 194.27.156.226/227 (eduroam dış DNS'i engelliyor). Kart saati PC'ye eşitlendi.
+- İlk calistir.py denemesi TIDL'de asılı kaldı (IPC: Unable to create TX channels for CPU [c7x_2]; virtio2
+  rpmsg_chrdev yok) -> reboot ile düzeldi. 79000000.r5f offline kalıyor, sorun değil.
+- KART ÖLÇÜMÜ (calistir.py): mAP@0.5 0.4066, 26.9 FPS, gecikme 37.2/41.3 ms, model 20.5 ms, kurulum 4 sn,
+  değerlendirme 26 sn. Kartta CPU: 0.3983, 2.9 FPS, model 329.6 ms (TIDL ~16x). README'ye tablo + karşılaştırma.
+- Kamera: Minimal imajda uvcvideo yok. eduroam t3gemstone.org'u engelliyor (packages ve docs: TLS ClientHello'da
+  reset) -> kullanıcı hotspot'a geçti, PC'de 3 deb indirildi (kernel-module-uvcvideo, -uvc, -videobuf2-vmalloc
+  6.12.24-ti), scp + dpkg -i + modprobe. Kamera (Sonix 0c45:636d) /dev/video2 (video0-1 = wave5 kodlayıcı).
+- cikarim.py hız: sıralı akışta 10.7 FPS (kare alma 35 + model 21 + ön işleme/çizim 13 + yayın JPEG 27 ms).
+  KameraOkuyucu (arka planda kare okuma), yayın JPEG'i ayrı iş parçacığında, CAP_PROP_BUFFERSIZE 1 -> 3
+  (1'de her ikinci kare kaçıyordu; kamera 25/20 fps'te de yarı hız) -> 26 FPS, PC'ye ~27 kare/sn.
+  exposure_dynamic_framerate kapatmak etkisizdi. Video dosyası yolu PC'de bozulmadı.
+- README: canlı kamera ~26 FPS, kamera sürücüsü kurulum notu, demo komutu /dev/video2. Kartın interneti kapalı.
+- Commit bekliyor: README, src/cikarim.py, CLAUDE.md, tumNotlar.txt. Kalan: ufw kuralını geri alma (kullanıcı),
+  demo videosu (tek çekim) + YouTube linki, düzenek fotoğrafı (isteğe bağlı), push, başvuru formu.

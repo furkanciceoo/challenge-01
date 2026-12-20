@@ -32,6 +32,8 @@ Referans ortam: T3 Gemstone OS Minimal v2026.1 (Ubuntu 22.04) + t3-gem-o1-edgeai
 
 Ek Python ya da sistem paketi gerekmez: numpy, OpenCV ve TIDL destekli onnxruntime Edge AI ortamında hazır gelir (`requirements.txt` ve `apt.txt` bu yüzden boştur; pip'ten onnxruntime kurulması TIDL'yi devre dışı bırakır). Model dosyaları `model/indir.txt`'deki adreslerden SHA256 doğrulamasıyla indirilir; `kurulum.sh` TIDL artefakt arşivini `model/artifacts/` altına açar. Kurulumdan sonra uygulama internet bağlantısı olmadan çalışır.
 
+Canlı kamera için: Minimal imajda USB kamera (UVC) sürücüsü yoktur; bir kez `sudo apt install kernel-module-uvcvideo-6.12.24-ti` ile kurulur (`sudo modprobe uvcvideo` ya da yeniden başlatma). Kamera `/dev/videoN` olarak görünür (kartın kendi video kodlayıcısı `/dev/video0-1`'i kullandığından kamera genellikle `/dev/video2`'dir; `v4l2-ctl --list-devices`). Test seti değerlendirmesi kamerayı kullanmaz, bu paket ona gerekmez.
+
 TIDL hızlandırıcısı `/dev/mem` erişimi istediği için çıkarım root olarak, Edge AI ortamı yüklenerek çalıştırılır.
 
 ```bash
@@ -46,7 +48,7 @@ sudo python3 olcum/calistir.py --takim ciceo
 sudo bash -c "source /opt/t3-edgeai-env && python3 src/cikarim.py --kaynak 0"
 
 # Kart USB ile PC'ye bağlıyken: tespit kartta, görüntü PC tarayıcısında http://192.168.7.2:8080
-sudo bash -c "source /opt/t3-edgeai-env && python3 src/cikarim.py --kaynak 0 --yayin 8080"
+sudo bash -c "source /opt/t3-edgeai-env && python3 src/cikarim.py --kaynak /dev/video2 --yayin 8080"
 
 # Ekran yoksa (SSH): çizimli videoyu ve kare başına tespitleri dosyaya yaz
 sudo bash -c "source /opt/t3-edgeai-env && python3 src/cikarim.py --kaynak 0 --kaydet cikti.mp4 --jsonl tespitler.jsonl"
@@ -90,6 +92,8 @@ Kod yapısı: `src/tespit.py` (model yükleme, ön işleme, çıkarım; TIDL yok
 | Gecikme ortalama / p95 (ms) | **37,2 / 41,3** |
 
 Ölçüm: 20 Aralık 2026, T3 Gemstone OS Minimal v2026.1 + t3-gem-o1-edgeai 11.0-3, `sudo python3 olcum/calistir.py --takim ciceo` (model HuggingFace'ten indirilip SHA256 ile doğrulandı, kurulum 4 sn, değerlendirme 26 sn, ağsız çalıştı). FPS ve gecikme uçtan ucadır: görüntünün diskten okunup çözülmesi, ön işleme, model ve kutuların geri ölçeklenmesi dahil; bunun yalnızca model kısmı ortalama **20,5 ms** (p95 21,1 ms). Gecikmenin geri kalanı CPU'da 1920×1080 JPEG çözme ve küçültmedir.
+
+**Canlı kamerada** (SC-HD03 USB kamera, 1280×720 MJPG, `src/cikarim.py --yayin`, kutular çizilip PC'ye yayınlanırken): **~26 FPS**, kare başı 36,7 ms (model 21 ms). Kameradan kare alma ve yayın için JPEG sıkıştırma ayrı iş parçacıklarında modelle paralel yürür.
 
 **Hızlandırıcı ile yalnız CPU karşılaştırması** (aynı kartta, aynı 167 görüntü):
 

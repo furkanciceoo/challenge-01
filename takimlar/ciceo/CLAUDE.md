@@ -35,7 +35,7 @@ Her aşama kendi başına teslim edilebilir olmalı; zaman yetmezse son tamamlan
 - Fine-tuning yalnızca tespit modelini geliştirir; 2–4. aşamalar ayrı koddur, modeli yeniden eğitmez.
 - Kapsam soruları ve cevapları: `docs/kapsam-sorulari.md` (sınıflar, mekân vb. orada kesinleşir).
 
-## Güncel durum (2026-12-20 öğlen) — yeni oturumda önce burayı ve tumNotlar.txt'nin sonunu oku
+## Güncel durum (2026-12-20 öğleden sonra, ~14.00) — yeni oturumda önce burayı ve tumNotlar.txt'nin sonunu oku
 Teslim: **bu gece 20 Aralık 23.59**, başvuru formundan tek adımda: fork bağlantısı + demo videosu (YouTube).
 Biten:
 1. **Model:** nano_v3 ep20, 16 bit TIDL, HF + `model/indir.txt` (SHA256 doğrulandı). Değişmeyecek.
@@ -48,9 +48,16 @@ Biten:
    tarayıcısında. Şablonla karşılaştırıldı: kurulum komutları eklendi (curl + sha256sum + kurulum.sh, denendi),
    Takım Kaptanı GitHub adı `furkanciceoo`. `kontrol.py` uygun.
 4. **`src/cikarim.py --yayin 8080`** (yeni): çizimli kareleri kartın HTTP sunucusundan MJPEG yayınlar, PC'de
-   `http://192.168.7.2:8080`. PC'de Python 3.10 ile video dosyasıyla denendi; **kartta ve gerçek kamerayla denenmedi**.
-5. Commit: test seti + README önceki commit'e (718693f yerine) amend edildi; sonrasındaki README/cikarim.py
-   değişiklikleri commit bekliyor. Push yapılmadı (main, origin'den 23 ileride).
+   `http://192.168.7.2:8080`. Kartta USB kamerayla çalışıyor: **~26 FPS** (KameraOkuyucu + ayrı JPEG iş parçacığı + BUFFERSIZE 3).
+5. Commit: d26e8ed (model + test seti + README, amend) ve 704c728 (şablon uyumu, --yayin). Sonrasındaki kart
+   ölçümü/kamera değişiklikleri (README, src/cikarim.py, CLAUDE.md, tumNotlar.txt) **commit bekliyor**; öneri:
+   "Kart ölçümünü ve CPU karşılaştırmasını README'ye ekle; canlı kamerayı 26 FPS'e çıkar (paralel kare okuma ve
+   yayın, kamera arabelleği); kamera sürücüsü notu". Push yapılmadı (main, origin'den 24 ileride).
+6. **Demo komutu (kartta):** `ssh gemstone@192.168.7.2`, `cd ~/challenge-01/takimlar/ciceo`,
+   `sudo bash -c "source /opt/t3-edgeai-env && python3 src/cikarim.py --kaynak /dev/video2 --yayin 8080"` →
+   ~20 sn model yükleme → PC tarayıcısında http://192.168.7.2:8080 (~26 FPS). Kartta repo `~/challenge-01`
+   (git archive kopyası, git deposu değil; cikarim.py son hâli scp ile kopyalandı; model/ indirilmiş hâlde).
+   Kod değişirse karta tekrar kopyala: `scp src/cikarim.py gemstone@192.168.7.2:challenge-01/takimlar/ciceo/src/`.
 Kalan (sırayla):
 a) **Kart kurulumu: BİTTİ (20 Ara 13.25).** 19 Ara'daki apt kurulumunda t3-gem-o1-edgeai postinst'teki pip
    (internet/DNS yoktu) yarım kalmıştı + /usr/local'da bozuk dist-info'lar (flatbuffers, mpmath, urllib3; METADATA
@@ -65,7 +72,11 @@ a) **Kart kurulumu: BİTTİ (20 Ara 13.25).** 19 Ara'daki apt kurulumunda t3-gem
    Repo karta `git archive HEAD | ssh ... tar -x` ile `~/challenge-01`'e kopyalandı (kartta git deposu değil).
 b) **Kart ölçümü: BİTTİ.** calistir.py: mAP@0.5 0.4066, 26.9 FPS, gecikme 37.2/41.3 ms, model 20.5 ms. Kartta
    CPU: 0.3983, 2.9 FPS, model 329.6 ms. README sonuç tablosu + karşılaştırma tablosu dolduruldu.
-c) Kartta `cikarim.py --kaynak 0 --yayin 8080` USB kamerayla (SC-HD03) dene, FPS'e bak. 20 Ara: model TIDL'de
+c) **Kamera: BİTTİ.** Minimal imajda uvcvideo yoktu; eduroam t3gemstone.org'u engelliyor (TLS reset) → kullanıcı
+   hotspot'a geçti, 3 deb (kernel-module-uvcvideo/uvc/videobuf2-vmalloc 6.12.24-ti) PC'de indirilip karta dpkg -i.
+   Kamera /dev/video2. cikarim.py: KameraOkuyucu iş parçacığı + yayın JPEG ayrı iş parçacığı + BUFFERSIZE 3
+   (1'de her 2. kare kaçıyordu) → 10.7 → **26 FPS** canlı, PC'ye 27 kare/sn. Kartın interneti kapalı.
+   Eski not: 20 Ara: model TIDL'de
    yüklendi (269/269 düğüm) ama kamera takılı değildi; kartın /dev/video0-1'i wave5 kodlayıcı, kamera değil
    (kamera takılınca muhtemelen /dev/video2; `v4l2-ctl --list-devices` ile bak).
 d) **Demo videosu**: kural "30–90 sn, kesintisiz ve kurgusuz". Kullanıcı 2–3 klip birleştirmek istedi →
@@ -74,7 +85,10 @@ d) **Demo videosu**: kural "30–90 sn, kesintisiz ve kurgusuz". Kullanıcı 2�
    painting görür, sahneleme izlenimi). Kullanıcının son kararı henüz yok. YouTube liste dışı → README + form.
 e) Düzenek fotoğrafı: `docs/duzenek.jpg` 134 baytlık boş yer tutucu; README'den bağlantı kaldırıldı. Kullanıcı
    düzeneği kurunca tek fotoğraf çekerse eklenecek (şablon bölümde fotoğraf bekliyor).
-f) tumNotlar.txt + bu bölüm → commit önerisi → kullanıcı push → başvuru formu. GitHub Actions'ı fork'ta
+f) **Kullanıcıda:** `sudo ufw route delete allow in on enx02123456789a out on wlp3s0` (kart internet paylaşımı
+   kuralı; iptables/ip_forward reboot'ta gider). Ağ notu: eduroam t3gemstone.org'u (paketler + docs) engelliyor →
+   gerekirse telefon hotspot'u.
+g) tumNotlar.txt + bu bölüm → commit önerisi → kullanıcı push → başvuru formu. GitHub Actions'ı fork'ta
    etkinleştirme ve forum üyeliği kullanıcıya hatırlatıldı.
 - Kullanıcı commit/amend'i açıkça isterse Claude yapabilir (20 Ara'da amend istendi ve yapıldı).
 - X-AnyLabeling yeni GNOME'da çöküyordu (xsettings 'antialiasing'): `~/.local/share/xal-schemas` kopya şema,
@@ -203,6 +217,15 @@ Sıra (betikler `training/` altında):
   `~/kart_kurulum/gemstone-minimal-v2026.1-ubuntu-jammy-t3-gem-o1.img.xz` "Use custom" ile yazıldı.
   Özelleştirme: hostname gemstone, parola (kullanıcıda), SSH + Gadgets açık, Wi-Fi YOK, disk şifreleme YOK.
 - Ağ: PC eduroam'da (`wlp3s0`, 10.203.x; kurumsal, Imager'a yazılamaz). Kart interneti PC paylaşımıyla.
+- Yazılım (2026-12-20): t3-gem-o1-edgeai 11.0-3 tam kurulu (`ii`), onnxruntime-tidl 1.15.0, numpy 1.26.4, cv2 4.5.4;
+  sudo şifresiz. USB kamera sürücüsü Minimal imajda yok → `kernel-module-uvcvideo-6.12.24-ti` (+uvc,
+  +videobuf2-vmalloc) kuruldu; kamera `/dev/video2` (`/dev/video0-1` wave5 kodlayıcı). Kurulumdan sonra
+  TIDL asılı kalırsa (IPC c7x_2 TX channel hatası) önce **reboot**. `79000000.r5f offline` normal.
+- Ağ: eduroam `t3gemstone.org`'u (apt deposu + docs) TLS'de kesiyor ve dış DNS'i engelliyor. Karta internet
+  gerekirse: PC'de kullanıcı `sysctl ip_forward=1` + `iptables -t nat ... MASQUERADE` + `ufw route allow`;
+  kartta `ip route replace default via 192.168.7.59 dev usb0` + `resolvectl dns usb0 194.27.156.226
+  194.27.156.227` + `resolvectl domain usb0 '~.'`. T3 paketleri için hotspot ya da .deb'i PC'de indirip scp.
+  İş bitince kartta `ip route del default` + `resolvectl revert usb0`.
 - Forum referansları: 986 (hiç LED yoksa güç/kablo), 924 (USB-C PD 9V/3A, değilse 5V/3A), 873/959 (DFU).
 
 ## Uzak erişim kartları (randevu sistemi)
