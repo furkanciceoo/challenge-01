@@ -85,18 +85,30 @@ Kod yapısı: `src/tespit.py` (model yükleme, ön işleme, çıkarım; TIDL yok
 
 | | Değer |
 |---|---|
-| mAP@0.5 | *[kart ölçümü sonrası doldurulacak; PC benzetimi: 0,407]* |
-| FPS | *[kart ölçümü sonrası doldurulacak]* |
-| Gecikme ortalama / p95 (ms) | *[kart ölçümü sonrası doldurulacak]* |
+| mAP@0.5 | **0,4066** |
+| FPS | **26,9** |
+| Gecikme ortalama / p95 (ms) | **37,2 / 41,3** |
 
-**Test setinde doğruluk** (167 görüntü, derlenmiş 16 bit model, TIDL'nin PC benzetimiyle; benzetim kartla birebir aynı tespitleri verir): **mAP@0.5 0,407** (float ONNX 0,398). Skor eşiği 0,3'te kesinlik 0,70, duyarlılık 0,36. Sınıf başına AP@0.5: merdiven 0,74, çöp kutusu 0,61, pencere 0,57, sandalye 0,51, kitaplık 0,48, ekran 0,40, masa 0,40, duyuru panosu 0,17, kapı 0,15, tablo 0,03 (yalnızca 4 kutu).
+Ölçüm: 20 Aralık 2026, T3 Gemstone OS Minimal v2026.1 + t3-gem-o1-edgeai 11.0-3, `sudo python3 olcum/calistir.py --takim ciceo` (model HuggingFace'ten indirilip SHA256 ile doğrulandı, kurulum 4 sn, değerlendirme 26 sn, ağsız çalıştı). FPS ve gecikme uçtan ucadır: görüntünün diskten okunup çözülmesi, ön işleme, model ve kutuların geri ölçeklenmesi dahil; bunun yalnızca model kısmı ortalama **20,5 ms** (p95 21,1 ms). Gecikmenin geri kalanı CPU'da 1920×1080 JPEG çözme ve küçültmedir.
+
+**Hızlandırıcı ile yalnız CPU karşılaştırması** (aynı kartta, aynı 167 görüntü):
+
+| | TIDL (C7x/MMA, 16 bit) | Yalnız CPU (Cortex-A53, float) |
+|---|---|---|
+| mAP@0.5 | 0,4066 | 0,3983 |
+| Model süresi ort. (ms) | 20,5 | 329,6 |
+| Uçtan uca FPS | 26,9 | 2,9 |
+
+Hızlandırıcı model süresini ~16 kat, uçtan uca hızı ~9 kat artırır. Doğruluk farkı (+0,008) 16 bit nicemlemenin küçük sayısal farklarından gelir; 16 bit, float modele çok yakın sonuç verir (INT8'de kayıp ~0,03 idi). CPU ile 3 FPS canlı kullanım için yetersizdir; hızlandırıcıyla gerçek zamanlı çalışılır.
+
+**Test setinde doğruluk ayrıntısı** (kartta; TIDL'nin PC benzetimi de aynı sonucu, 0,4066, verdi): float ONNX 0,398. Skor eşiği 0,3'te kesinlik 0,70, duyarlılık 0,36. Sınıf başına AP@0.5: merdiven 0,74, çöp kutusu 0,61, pencere 0,57, sandalye 0,51, kitaplık 0,48, ekran 0,40, masa 0,40, duyuru panosu 0,17, kapı 0,15, tablo 0,03 (yalnızca 4 kutu).
 
 Test setindeki sonuç, aşağıdaki kütüphane doğrulama kümesindekinden (0,757) belirgin biçimde düşüktür. Doğrulama kümesi eğitimle aynı günlerde ve aynı bölümlerde çekilmişti; test seti ise modelin hiç görmediği bir bölümden ve başka bir günden gelir, yani modelin yeni bir mekâna genellemesini ölçer. Hata örneklerine bakarak gördüğümüz olası nedenler: (1) bu bölümde eğitim çekimlerimizde az bulunan mobilya ve yapı öğeleri vardır (cam bölmeli çalışma masaları, kırmızı yuvarlak koltuklar, oval pencereler, ahşap kaplı kapılar); (2) kapılar sıklıkla duvarla aynı renkte ve kenardan görünür, duyuru panoları ise afişlerle karışır; (3) sahneler kalabalıktır (karede ortalama ~7 nesne, sıra sıra dizili, birbirini örten sandalye ve masalar), bu da küçük ve kısmen görünen nesnelerin kaçırılmasına yol açar (duyarlılık 0,36, kesinlik 0,70: model bulduğu nesnelerde çoğunlukla haklıdır, asıl sorun kaçırdıklarıdır). Daha fazla ve daha çeşitli mekândan kendi çekimimiz, bu farkı kapatmanın en doğrudan yoludur.
 
 Test setinden önceki ara sonuçlar:
 
 - **Kütüphane doğrulama kümesi** (110 görüntü, eğitimde kullanılmadı, derlenmiş 16 bit model, TIDL'nin PC benzetimiyle): **mAP@0.5 0,757**. Sınıf başına AP@0.5: ekran 0,99, çöp kutusu 0,93, kitaplık 0,90, merdiven 0,89, pencere 0,87, sandalye 0,79, masa 0,64, yazıcı 0,61, kapı 0,59, tablo 0,36 (duyuru panosu ve saksı bitkisi bu kümede yok). TIDL'nin PC benzetimi, kartla birebir aynı sonucu verir (1. tur modeliyle 500 görüntüde doğrulanmıştır).
-- **Kart üzerinde hız** (1. tur modeli; aynı mimari ve aynı 16 bit derleme ayarları olduğundan teslim edilen model için de geçerlidir): yalnızca model süresi 20,7 ms (~48 FPS).
+- **Kart üzerinde hız, 1. tur modeli** (7 Aralık, 500 görüntülük doğrulama alt kümesi): yalnızca model süresi 20,7 ms; teslim edilen modelde test setinde 20,5 ms ölçüldü (yukarıda).
 
 ## Demo videosu
 

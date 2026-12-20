@@ -52,14 +52,22 @@ Biten:
 5. Commit: test seti + README önceki commit'e (718693f yerine) amend edildi; sonrasındaki README/cikarim.py
    değişiklikleri commit bekliyor. Push yapılmadı (main, origin'den 23 ileride).
 Kalan (sırayla):
-a) **Kart kurulumu** (kendi kart, eMMC v2026.1 Minimal): kartı J1'e tak → kullanıcı `ssh-copy-id
-   gemstone@192.168.7.2` → sürüm kontrolü → internet paylaşımı (PC eduroam `wlp3s0` → `enx...`; ip_forward,
-   iptables MASQUERADE, `ufw route allow`; kartta varsayılan rota 192.168.7.59 + DNS, kalıcı olmayan) →
-   `sudo apt install t3-gem-o1-edgeai git` (+ gerekirse overlay) → reboot → `TIDLExecutionProvider` doğrula.
-   Kurulumdan sonra kartın interneti **kesilecek** (demo için: varsayılan rota yok, ping başarısız).
-b) Kartta `sudo python3 olcum/calistir.py --takim ciceo` (PC'de 0.407 bekleniyor) → README sonuç tablosu
-   (mAP, FPS, gecikme); isteğe bağlı aynı ölçüm CPU ile (hızlandırıcı/CPU karşılaştırması, şablon "varsa" diyor).
-c) Kartta `cikarim.py --kaynak 0 --yayin 8080` USB kamerayla (SC-HD03) dene, FPS'e bak.
+a) **Kart kurulumu: BİTTİ (20 Ara 13.25).** 19 Ara'daki apt kurulumunda t3-gem-o1-edgeai postinst'teki pip
+   (internet/DNS yoktu) yarım kalmıştı + /usr/local'da bozuk dist-info'lar (flatbuffers, mpmath, urllib3; METADATA
+   yok) → silindi, `dpkg --configure -a` (internetle) → paket `ii`, ort 1.15.0 TIDLExecutionProvider, numpy 1.26.4,
+   cv2 4.5.4. İlk denemede degerlendir.py TIDL'de asılı kaldı ("IPC: Unable to create TX channels for CPU [c7x_2]",
+   virtio2 rpmsg_chrdev yok) → **reboot** ile düzeldi (79000000.r5f offline kalıyor, sorun değil). Kart saati
+   PC'ye göre ayarlandı. Kartın interneti: PC'de kullanıcı ip_forward + iptables MASQUERADE + `ufw route allow
+   in on enx02123456789a out on wlp3s0`; kartta `ip route replace default via 192.168.7.59` + `resolvectl dns usb0
+   194.27.156.226 194.27.156.227` (eduroam dış DNS'i engelliyor). Kurulumdan sonra kartın rotası/DNS'i kaldırıldı
+   (INTERNET_YOK). **PC'deki ufw kuralı kullanıcı tarafından geri alınmalı** (`sudo ufw route delete allow in on
+   enx02123456789a out on wlp3s0`; iptables/sysctl reboot'ta gider).
+   Repo karta `git archive HEAD | ssh ... tar -x` ile `~/challenge-01`'e kopyalandı (kartta git deposu değil).
+b) **Kart ölçümü: BİTTİ.** calistir.py: mAP@0.5 0.4066, 26.9 FPS, gecikme 37.2/41.3 ms, model 20.5 ms. Kartta
+   CPU: 0.3983, 2.9 FPS, model 329.6 ms. README sonuç tablosu + karşılaştırma tablosu dolduruldu.
+c) Kartta `cikarim.py --kaynak 0 --yayin 8080` USB kamerayla (SC-HD03) dene, FPS'e bak. 20 Ara: model TIDL'de
+   yüklendi (269/269 düğüm) ama kamera takılı değildi; kartın /dev/video0-1'i wave5 kodlayıcı, kamera değil
+   (kamera takılınca muhtemelen /dev/video2; `v4l2-ctl --list-devices` ile bak).
 d) **Demo videosu**: kural "30–90 sn, kesintisiz ve kurgusuz". Kullanıcı 2–3 klip birleştirmek istedi →
    kurala aykırı olduğu söylendi, tek çekim önerildi (kartın terminalinde internetsizlik → programı başlat →
    oturduğu yerde 360° döndür → laptopla birkaç adım yürü). A4 çıktı yapıştırma önerilmedi (model basılı resmi
