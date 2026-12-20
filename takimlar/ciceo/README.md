@@ -1,12 +1,14 @@
 # İç Mekân Tarif Raporu: Kamera ve IMU ile Kart Üzerinde Bina İçi Tarif
 
-T3 Gemstone O1 üzerinde, iç mekân nesnelerini (kapı, merdiven, pencere, masa, sandalye, ekran vb.) USB kameradan gerçek zamanlı tespit eden uçta yapay zekâ (Edge AI) sistemi. Model YOLOX-nano-lite'tır, 16 bit TIDL ile derlenmiştir ve tamamı kartın C7x/MMA hızlandırıcısında çalışır. Uzun vadeli hedef, bu tespitleri kartın IMU'su ile izlenen yürüyüş yoluyla birleştirip bina içi yol tarifi ve kaba kroki üretmektir.
+T3 Gemstone O1 üzerinde, iç mekân nesnelerini (kapı, merdiven, pencere, masa, sandalye, ekran vb.) USB kameradan gerçek zamanlı tespit eden uçta yapay zekâ (Edge AI) sistemi. Model YOLOX-nano-lite'tır, 16 bit TIDL ile derlenmiştir ve tamamı kartın C7x/MMA hızlandırıcısında çalışır.
+
+**Şu anki aşama yalnızca nesne tespitidir.** Projenin adı nihai hedefi anlatır: sonraki aşamada bu tespitler kartın IMU'su ile izlenen yürüyüş yoluyla birleştirilip bina içi yol tarifi ve kaba kroki içeren bir **tarif raporu** üretilecektir.
 
 **Teslimdeki durum:** 1. aşama (nesne tespiti; model, kartta canlı çıkarım ve değerlendirme) tamamlanmıştır. IMU'nun kartta SPI üzerinden erişilebildiği doğrulanmış ve okuyucusu (`src/imu.py`) yazılmıştır, ancak okuyucu kartta henüz çalıştırılmamıştır; yol izi, nesnelerin yola yerleştirilmesi ve rapor/kroki aşamaları (2–4) bu teslime yetişmemiştir.
 
 ## Problem ve kullanım senaryosu
 
-Bir binayı (ör. kütüphane) ilk kez gezen biri için "girişten ~3 m yürü, sağa dön; sağda bir masa ve 6 sandalye, solda kitaplık var" gibi bir tarif çıkarmak hedeflenir. Kart, kamera ve powerbank bir tahtaya sabitlenip elde taşınarak tek katlı bir iç mekânda yürünür; sistem yürüyüş boyunca kameradan nesneleri tespit eder. Bina içinde ağ bağlantısına güvenilemeyeceği ve görüntülerin dışarı gönderilmesi gizlilik sorunu yaratacağı için tüm işlem T3 Gemstone O1 (TI AM67A, TIDL) üzerinde yerel olarak yapılır.
+Bir binayı (ör. kütüphane) ilk kez gezen biri için "girişten ~3 m yürü, sağa dön; sağda bir masa ve 6 sandalye, solda kitaplık var" gibi bir tarif çıkarmak hedeflenir. Hedef senaryoda kart ve kamera taşınabilir bir düzenekle tek katlı bir iç mekânda gezdirilir; sistem yürüyüş boyunca kameradan nesneleri tespit eder. Bina içinde ağ bağlantısına güvenilemeyeceği ve görüntülerin dışarı gönderilmesi gizlilik sorunu yaratacağı için tüm işlem T3 Gemstone O1 (TI AM67A, TIDL) üzerinde yerel olarak yapılır.
 
 Proje aşamalı tasarlanmıştır; her aşama kendi başına çalışır:
 
@@ -20,9 +22,9 @@ Proje aşamalı tasarlanmıştır; her aşama kendi başına çalışır:
 - **İşlemci Kartı:** T3 Gemstone O1 (TI AM67A)
 - **Görüntü Sensörü:** USB kamera, Everest SC-HD03 (1080p, UVC)
 - **Hareket Sensörü:** Kart üzerindeki InvenSense ICM-20948 (ivmeölçer, jiroskop; `src/imu.py` ile SPI üzerinden okunur)
-- **Güç:** Powerbank *[model eklenecek]*
+- **Güç ve bağlantı:** Kart, dizüstü bilgisayara kartın J1 USB-C girişinden bağlanır; bu tek kablo hem gücü verir hem de kart ile PC arasında yerel bir USB ağı kurar (kart 192.168.7.2). İnternet bağlantısı yoktur.
 
-![Düzenek](docs/duzenek.jpg)
+Düzenek: USB kamera karta takılıdır; kamera elde tutulup sabit bir eksen etrafında döndürülerek çevredeki nesneler gösterilir. Çıkarımın tamamı kartta yapılır. Kart, çizimli kareleri USB ağı üzerinden yayınlar (`src/cikarim.py --yayin`), PC yalnızca bu görüntüyü tarayıcıda gösterir; PC'de model çalışmaz.
 
 ## Kurulum ve çalıştırma
 
@@ -33,11 +35,18 @@ Ek Python ya da sistem paketi gerekmez: numpy, OpenCV ve TIDL destekli onnxrunti
 TIDL hızlandırıcısı `/dev/mem` erişimi istediği için çıkarım root olarak, Edge AI ortamı yüklenerek çalıştırılır.
 
 ```bash
+# Kurulum (takımın klasöründen; requirements.txt ve apt.txt boş): model dosyalarını indir, SHA256 doğrula, artefaktları aç
+while read -r ad url sha; do curl -fL -o "model/$ad" "$url" && echo "$sha  model/$ad" | sha256sum -c; done < model/indir.txt
+bash kurulum.sh
+
 # test-seti/ ile değerlendirme (repo kök dizininden; model indirme, kurulum.sh ve degerlendir.sh'ı çalıştırır)
 sudo python3 olcum/calistir.py --takim ciceo
 
 # Canlı çıkarım: USB kameradan tespit (takımın klasöründen, kurulumdan sonra)
 sudo bash -c "source /opt/t3-edgeai-env && python3 src/cikarim.py --kaynak 0"
+
+# Kart USB ile PC'ye bağlıyken: tespit kartta, görüntü PC tarayıcısında http://192.168.7.2:8080
+sudo bash -c "source /opt/t3-edgeai-env && python3 src/cikarim.py --kaynak 0 --yayin 8080"
 
 # Ekran yoksa (SSH): çizimli videoyu ve kare başına tespitleri dosyaya yaz
 sudo bash -c "source /opt/t3-edgeai-env && python3 src/cikarim.py --kaynak 0 --kaydet cikti.mp4 --jsonl tespitler.jsonl"
@@ -46,7 +55,7 @@ sudo bash -c "source /opt/t3-edgeai-env && python3 src/cikarim.py --kaynak 0 --k
 python3 src/imu.py --sure 10 --hiz 100 --csv imu.csv
 ```
 
-Kod yapısı: `src/tespit.py` (model yükleme, ön işleme, çıkarım; TIDL yoksa CPU), `src/degerlendir.py` (test seti üzerinde mAP@0.5, sınıf başına AP, gecikme, FPS; `sonuc.json`), `src/cikarim.py` (canlı kamera), `src/imu.py` (ICM-20948 okuyucu).
+Kod yapısı: `src/tespit.py` (model yükleme, ön işleme, çıkarım; TIDL yoksa CPU), `src/degerlendir.py` (test seti üzerinde mAP@0.5, sınıf başına AP, gecikme, FPS; `sonuc.json`), `src/cikarim.py` (canlı kamera; pencere, video kaydı ya da USB ağı üzerinden MJPEG yayını, yalnızca standart kütüphane ile), `src/imu.py` (ICM-20948 okuyucu).
 
 ## Model
 
@@ -91,7 +100,9 @@ Test setinden önceki ara sonuçlar:
 
 ## Demo videosu
 
-*[30–90 saniyelik kesintisiz canlı çalışma videosunun YouTube bağlantısı eklenecek]*
+*[YouTube bağlantısı eklenecek]*
+
+Videoda: kartın internete bağlı olmadığı kartın kendi terminalinde gösterilir (varsayılan rota yok, dış adrese ping başarısız), ardından `src/cikarim.py --yayin` kartta başlatılır ve USB kamera elde döndürülerek kütüphanedeki nesneler gösterilir; çizimli görüntü ve FPS PC ekranında canlı izlenir. Kayıtlı video değil, kameradan canlı görüntü işlenir; `test-seti/` görüntüleri videoda kullanılmaz, model kameranın o anda gördüğü sahneyi işler. Test seti de eğitimde kullanılmamıştır (bkz. "Test verisi"), bu yüzden modelin başarımına avantaj sağlamaz.
 
 ## Bu yarışmadaki katkı
 
@@ -104,7 +115,7 @@ Kod yazımı (veri hattı, eğitim ve derleme betikleri, değerlendirme ve çık
 ## Takım ve lisans
 
 - **Takım:** ciceo
-- **Takım Kaptanı:** ciceoo
+- **Takım Kaptanı:** furkanciceoo
 - **Üyeler:** Yok
 - **Danışman:** Yok
 - **Lisans:** Bu repodaki çalışmalar referans repodaki lisans koşullarına tabidir; [LICENSE](LICENSE) dosyasına bakın. HuggingFace'teki model dosyaları MIT lisanslıdır.

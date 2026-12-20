@@ -678,3 +678,26 @@ artık hızlandırıcıda yapıldığı işlendi; eski ayrıntılar sadeleştiri
 - Sıradaki: kullanıcı ssh-copy-id → kart durumu → PC'nin eduroam internetini USB üzerinden paylaşma
   (kullanıcının seçimi; ufw açık) → t3-gem-o1-edgeai kurulumu + reboot → calistir.py (kutuphane_val ile)
   + cikarim.py. Test çekimi listesi kullanıcıya verildi (bugün çekilecek); test seti darboğaz.
+
+## 20 Aralık 2026
+- Test çekimi geldi (~/Pictures/2026-12-20_<ana-kutuphane>_test, 21 video, 1080p yatay, 5.9 dk) ->
+  ~/cekimler/2026-12-20_ana-kutuphane_test/. kare_cikar --aralik 1.0 -> 348 kare (13'ünde yüz bulanık).
+- Ön etiket yalnızca Grounding DINO (kendi model test etiketlerine taraf tutmasın diye kullanılmadı): 2060 kutu.
+  Claude sınıf ızgaralarıyla kontrol etti (yazıcıların hepsi yanlış, cam bölmeler ekran/kapı, oda numarası
+  levhaları pencere, sandalyeler masa sanılmış); her videodan 2 karede 1 -> 179 kare, 995 kutu, 72 şüpheli
+  "KONTROL" işaretli.
+- X-AnyLabeling yeni GNOME'da GLib-GIO-ERROR ile çöküyordu (xsettings 'antialiasing' anahtarı deprecated
+  şemaya taşınmış): ~/.local/share/xal-schemas'a anahtarı geri ekleyen kopya şema; xal_etiketle.sh kullanır.
+- Kullanıcı tüm kareleri düzeltti (checked işaretlemeden; al --hepsi ile alındı). Köpek videosu
+  (VID_20261220_103650, 12 kare) çıkarıldı (~/cekimler/.../xal_cikarilan_kopek). Düşük eşikli YuNet taraması:
+  gerçek yüz yok, bir dergi kapağındaki basılı yüz bulanıklaştırıldı. Dosya adları küçük harfe (kontrol.py uyarısı).
+- test-seti/: 167 kare, 1142 kutu (chair 374, table 207, bookshelf 139, monitor 125, window 113, door 100,
+  trash_can 60, notice_board 13, stairs 7, painting 4; sofa/printer/potted_plant yok).
+- nano_v3 ep20 test setinde: TIDL 16 bit PC benzetimi mAP@0.5 0.407 (float 0.398); P@0.3 0.70, R@0.3 0.36;
+  en zayıf door 0.15, notice_board 0.17, painting 0.03. kutuphane_val'deki 0.757'ye göre düşüş: yeni bölüm.
+- README: test verisi + sonuç; başlık aynı ("şu an yalnızca nesne tespiti, sonraki aşama tarif raporu");
+  powerbank yok (kart PC'ye J1 USB-C ile bağlı, görüntü PC'de); şablon karşılaştırması: kurulum komutları
+  eklendi (denendi), Takım Kaptanı GitHub adı furkanciceoo; demo açıklaması.
+- src/cikarim.py --yayin PORT: MJPEG HTTP yayını (standart kütüphane); PC'de Python 3.10 ile denendi.
+- Demo: kullanıcı 2-3 klip birleştirmek istedi; kural "kesintisiz ve kurgusuz" -> tek çekim önerildi.
+  A4 çıktı yapıştırma önerilmedi. Kart henüz bağlanmadı; sıradaki: kart kurulumu (CLAUDE.md "Kalan").

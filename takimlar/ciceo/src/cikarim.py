@@ -8,13 +8,18 @@ PC'de (CPU, bilgi amaçlı):
 
 --kaynak: kamera numarası (0), aygıt (/dev/video2) ya da video dosyası. Ekran yoksa (SSH) pencere
 açılmaz; --kaydet ile çizimli video, --jsonl ile kare başına tespitler yazılır (2-4. aşamalar için).
+--yayin 8080: çizimli kareler kartın kendi HTTP sunucusundan MJPEG olarak yayınlanır; kart USB ile PC'ye
+bağlıyken PC tarayıcısında http://192.168.7.2:8080 açılır. Çıkarım yine tamamen kartta yapılır; PC
+yalnızca görüntüyü gösterir. Yayın USB üzerindeki yerel bağlantıdır, internet gerekmez.
 Sonunda süre özeti basılır: kare alma, model, uçtan uca (alma + ön işleme + model + çizim) FPS.
 """
 import argparse
 import json
 import os
 import sys
+import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import cv2
 import numpy as np
@@ -67,6 +72,61 @@ def ciz(img, tespitler, fps_metni):
     return img
 
 
+class Yayin:
+    """Son çizimli kareyi MJPEG olarak yayınlar (yalnızca standart kütüphane; kartta ek paket gerekmez)."""
+
+    SAYFA = (b"<!doctype html><html><head><meta charset='utf-8'><title>ciceo - canli tespit</title></head>"
+             b"<body style='margin:0;background:#000'><img src='/akis' style='width:100vw;height:100vh;"
+             b"object-fit:contain'></body></html>")
+
+    def __init__(self, port, kalite=80):
+        self.kalite, self.jpeg, self.no = kalite, None, 0
+        self.kosul = threading.Condition()
+        yayin = self
+
+        class Isleyici(BaseHTTPRequestHandler):
+            def log_message(self, *a):
+                pass
+
+            def do_GET(self):
+                if self.path != "/akis":
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/html; charset=utf-8")
+                    self.end_headers()
+                    self.wfile.write(Yayin.SAYFA)
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=kare")
+                self.send_header("Cache-Control", "no-cache")
+                self.end_headers()
+                son = -1
+                try:
+                    while True:
+                        with yayin.kosul:
+                            yayin.kosul.wait_for(lambda: yayin.no != son, timeout=5)
+                            jpeg, son = yayin.jpeg, yayin.no
+                        if jpeg is None:
+                            continue
+                        self.wfile.write(b"--kare\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                                         + str(len(jpeg)).encode() + b"\r\n\r\n" + jpeg + b"\r\n")
+                except (BrokenPipeError, ConnectionResetError):
+                    pass  # tarayıcı kapandı
+
+        self.sunucu = ThreadingHTTPServer(("0.0.0.0", port), Isleyici)
+        self.sunucu.daemon_threads = True
+        threading.Thread(target=self.sunucu.serve_forever, daemon=True).start()
+
+    def gonder(self, kare):
+        ok, buf = cv2.imencode(".jpg", kare, [cv2.IMWRITE_JPEG_QUALITY, self.kalite])
+        if ok:
+            with self.kosul:
+                self.jpeg, self.no = buf.tobytes(), self.no + 1
+                self.kosul.notify_all()
+
+    def kapat(self):
+        self.sunucu.shutdown()
+
+
 def ozet(ad, dizi):
     if not dizi:
         return f"{ad}: -"
@@ -90,6 +150,8 @@ def main():
     ap.add_argument("--kaydet", help="çizimli çıktı videosu (.mp4)")
     ap.add_argument("--jsonl", help="kare başına tespitleri bu dosyaya yaz")
     ap.add_argument("--en-cok", type=int, default=0, help="bu kadar kareden sonra dur (0 = sonuna kadar)")
+    ap.add_argument("--yayin", type=int, metavar="PORT",
+                    help="çizimli kareleri bu porttan MJPEG yayınla (PC tarayıcısında http://<kart>:PORT)")
     args = ap.parse_args()
 
     tespitci = Tespitci(args.model, args.artifacts, esik=args.esik, saglayici=args.saglayici)
@@ -97,6 +159,10 @@ def main():
     cap, canli = kaynagi_ac(args.kaynak, args.genislik, args.yukseklik, args.kamera_fps)
     goster = args.goster == "evet" or (args.goster == "otomatik" and bool(os.environ.get("DISPLAY")))
     yazici = None
+    yayin = Yayin(args.yayin) if args.yayin else None
+    if yayin:
+        print(f"yayın: http://<kart-adresi>:{args.yayin}  (USB ile bağlı PC'den: http://192.168.7.2:{args.yayin})",
+              flush=True)
     jsonl = open(args.jsonl, "w", encoding="utf-8") if args.jsonl else None
 
     alma_ms, model_ms, toplam_ms = [], [], []
@@ -116,8 +182,10 @@ def main():
             tespitler = tespitci.tespit_et(kare)
             for c, _, _ in tespitler:
                 sayac[c] += 1
-            if goster or args.kaydet:
+            if goster or args.kaydet or yayin:
                 ciz(kare, tespitler, f"{kayan_fps:.1f} FPS  model {tespitci.son_model_ms:.0f} ms")
+            if yayin:
+                yayin.gonder(kare)
             if args.kaydet:
                 if yazici is None:
                     h, w = kare.shape[:2]
@@ -147,6 +215,8 @@ def main():
         pass
     finally:
         cap.release()
+        if yayin:
+            yayin.kapat()
         if yazici:
             yazici.release()
         if jsonl:

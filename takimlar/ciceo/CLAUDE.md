@@ -35,41 +35,42 @@ Her aşama kendi başına teslim edilebilir olmalı; zaman yetmezse son tamamlan
 - Fine-tuning yalnızca tespit modelini geliştirir; 2–4. aşamalar ayrı koddur, modeli yeniden eğitmez.
 - Kapsam soruları ve cevapları: `docs/kapsam-sorulari.md` (sınıflar, mekân vb. orada kesinleşir).
 
-## Güncel durum (2026-12-19 akşam) — yeni oturumda önce burayı ve tumNotlar.txt'nin sonunu oku
-Teslim: **20 Aralık 23.59**. Durum ve kalan işler (sırayla):
-1. **Model teslimi: BİTTİ.** nano_v3 ep20 → 16 bit TIDL → HF `ciceoo/ciceo-ic-mekan-yolox` (`model.onnx`,
-   `artifacts.tar.gz`) → `model/indir.txt`; curl ile indirilip SHA256 doğrulandı, `kontrol.py` uygun.
-   Yeni model yüklenirse HF dosyası ve `indir.txt` SHA256'sı **her zaman birlikte** güncellenir.
-2. **Kendi kart (O1, no 0377): AÇILDI, kurulum yarım.** eMMC'ye v2026.1 Minimal (özel imaj) yazıldı;
-   USB gadget çalışıyor: PC `enx02123456789a` 192.168.7.59, kart `gemstone@192.168.7.2`, SSH açık,
-   seri `/dev/ttyACM0`. Sıradaki adımlar (aşağıdaki "Kendi kartımız" bölümü):
-   a) kullanıcı `ssh-copy-id gemstone@192.168.7.2` (şifreyi kullanıcı girer; Claude şifre istemez),
-   b) kartta sürüm/durum kontrolü, c) **internet paylaşımı (kullanıcının seçimi: PC'nin eduroam'ını USB
-   üzerinden paylaşmak)**: PC'de kullanıcı çalıştırır → `sudo sysctl -w net.ipv4.ip_forward=1`,
-   `sudo iptables -t nat -A POSTROUTING -s 192.168.7.0/24 -o wlp3s0 -j MASQUERADE`, ufw açık olduğu için
-   `sudo ufw route allow in on enx02123456789a out on wlp3s0`; kartta varsayılan rota 192.168.7.59 ve DNS
-   (kart tarafında NetworkManager/gadget ayarına bakıp kalıcı olmayan şekilde yap), d) `sudo apt update &&
-   sudo apt install t3-gem-o1-edgeai git` + overlay kontrolü (gerekirse resmî rehberdeki gibi uEnv.txt'ye
-   `k3-am67a-t3-gem-o1-edgeai-apps.dtbo`; kendi kartta serbest, uzak kartta yasak) + reboot →
-   `TIDLExecutionProvider` doğrula, e) repo + geçici test seti (`~/veri_v4/kutuphane_val`) ile
-   `sudo python3 olcum/calistir.py --takim ciceo` (beklenen mAP ≈0.757) + `cikarim.py` USB kamera.
-   sudo şifresi: komutları kullanıcıya ver ya da kullanıcı isterse geliştirme süresince NOPASSWD sudoers.
-3. **Test seti: DARBOĞAZ.** Kullanıcıya 19 Ara'da çekim listesi verildi: kütüphanenin hiç çekilmemiş bir
-   bölümü, ~10–15 dk 1080p30 yatay video + demo için 2 rota videosu (60–90 sn); öncelikli sınıflar
-   notice_board, potted_plant, sofa, printer. Videolar `~/cekimler/2026-12-19_<bölüm>_test/` ve
-   `~/cekimler/2026-12-19_rota/` klasörlerine gelecek. Sonra: kare_cikar (yüz bulanık) → ön etiket
-   (`on_etiket.py` + `on_etiket_dino.py`) → Claude sınıf ızgarasıyla kontrol → zor kareler kullanıcıya
-   X-AnyLabeling (`xal_etiket.py hazirla/al`) → `test-seti/goruntuler`, `etiketler`. Önerildi ama henüz
-   yapılmadı: (i) 110'luk kutuphane_val'i yedek test seti olarak `test-seti/`'ne koymak (aynı günler,
-   README'de belirtilmeli), (ii) iş hattını eski bir videoyla prova etmek.
-4. **README:** 19 Ara'da yeniden yazıldı (kapsam = yalnızca 1. aşama, 2–4 yapılmadı). Kalan yer tutucular:
-   powerbank modeli (kullanıcıdan), test verisi, sonuç tablosu (kart ölçümü), demo videosu. Başlık
-   değişikliği önerildi ("Kart Üzerinde İç Mekân Nesne Tespiti: Bina İçi Tarif İçin Görsel Algı"),
-   karar kullanıcıda.
-5. **Demo videosu (30–90 sn):** kendi kartta `cikarim.py --kaynak 0 --kaydet` ile canlı; olmazsa rota
-   videosunu kartta işletip `--kaydet` (README'de kayıtlı video olduğu yazılır).
-6. **Commit bekliyor** (kullanıcı atar): CLAUDE.md, tumNotlar.txt, README.md, model/indir.txt.
-- İsteğe bağlı: 180 zor kare (`~/cekimler/v3_zor`, 0 işaretli) + ikinci eğitim: önerilmiyor (süre).
+## Güncel durum (2026-12-20 öğlen) — yeni oturumda önce burayı ve tumNotlar.txt'nin sonunu oku
+Teslim: **bu gece 20 Aralık 23.59**, başvuru formundan tek adımda: fork bağlantısı + demo videosu (YouTube).
+Biten:
+1. **Model:** nano_v3 ep20, 16 bit TIDL, HF + `model/indir.txt` (SHA256 doğrulandı). Değişmeyecek.
+2. **Test seti: BİTTİ.** `test-seti/goruntuler` + `etiketler`: 167 kare, 1142 kutu (20 Ara ana kütüphane
+   çekimi, 20 video; köpek videosu çıkarıldı; DINO ön etiket + Claude ızgara kontrolü + kullanıcı her kareyi
+   X-AnyLabeling'de düzeltti; dosya adları küçük harf). Çalışma dosyaları `~/cekimler/2026-12-20_ana-kutuphane_test/`.
+   PC TIDL benzetimi **mAP@0.5 0.407** (float 0.398; kutuphane_val 0.757). README'ye yazıldı.
+3. **README:** başlık "İç Mekân Tarif Raporu" kalıyor (kullanıcı kararı), "şu an yalnızca nesne tespiti, sonraki
+   aşama tarif raporu" ifadesiyle. Powerbank YOK: kart PC'ye J1 USB-C ile bağlı (güç + USB ağı), görüntü PC
+   tarayıcısında. Şablonla karşılaştırıldı: kurulum komutları eklendi (curl + sha256sum + kurulum.sh, denendi),
+   Takım Kaptanı GitHub adı `furkanciceoo`. `kontrol.py` uygun.
+4. **`src/cikarim.py --yayin 8080`** (yeni): çizimli kareleri kartın HTTP sunucusundan MJPEG yayınlar, PC'de
+   `http://192.168.7.2:8080`. PC'de Python 3.10 ile video dosyasıyla denendi; **kartta ve gerçek kamerayla denenmedi**.
+5. Commit: test seti + README önceki commit'e (718693f yerine) amend edildi; sonrasındaki README/cikarim.py
+   değişiklikleri commit bekliyor. Push yapılmadı (main, origin'den 23 ileride).
+Kalan (sırayla):
+a) **Kart kurulumu** (kendi kart, eMMC v2026.1 Minimal): kartı J1'e tak → kullanıcı `ssh-copy-id
+   gemstone@192.168.7.2` → sürüm kontrolü → internet paylaşımı (PC eduroam `wlp3s0` → `enx...`; ip_forward,
+   iptables MASQUERADE, `ufw route allow`; kartta varsayılan rota 192.168.7.59 + DNS, kalıcı olmayan) →
+   `sudo apt install t3-gem-o1-edgeai git` (+ gerekirse overlay) → reboot → `TIDLExecutionProvider` doğrula.
+   Kurulumdan sonra kartın interneti **kesilecek** (demo için: varsayılan rota yok, ping başarısız).
+b) Kartta `sudo python3 olcum/calistir.py --takim ciceo` (PC'de 0.407 bekleniyor) → README sonuç tablosu
+   (mAP, FPS, gecikme); isteğe bağlı aynı ölçüm CPU ile (hızlandırıcı/CPU karşılaştırması, şablon "varsa" diyor).
+c) Kartta `cikarim.py --kaynak 0 --yayin 8080` USB kamerayla (SC-HD03) dene, FPS'e bak.
+d) **Demo videosu**: kural "30–90 sn, kesintisiz ve kurgusuz". Kullanıcı 2–3 klip birleştirmek istedi →
+   kurala aykırı olduğu söylendi, tek çekim önerildi (kartın terminalinde internetsizlik → programı başlat →
+   oturduğu yerde 360° döndür → laptopla birkaç adım yürü). A4 çıktı yapıştırma önerilmedi (model basılı resmi
+   painting görür, sahneleme izlenimi). Kullanıcının son kararı henüz yok. YouTube liste dışı → README + form.
+e) Düzenek fotoğrafı: `docs/duzenek.jpg` 134 baytlık boş yer tutucu; README'den bağlantı kaldırıldı. Kullanıcı
+   düzeneği kurunca tek fotoğraf çekerse eklenecek (şablon bölümde fotoğraf bekliyor).
+f) tumNotlar.txt + bu bölüm → commit önerisi → kullanıcı push → başvuru formu. GitHub Actions'ı fork'ta
+   etkinleştirme ve forum üyeliği kullanıcıya hatırlatıldı.
+- Kullanıcı commit/amend'i açıkça isterse Claude yapabilir (20 Ara'da amend istendi ve yapıldı).
+- X-AnyLabeling yeni GNOME'da çöküyordu (xsettings 'antialiasing'): `~/.local/share/xal-schemas` kopya şema,
+  `xal_etiketle.sh` bunu kullanır.
 
 Modeller ve sonuçlar:
 - `nano_v3` (2026-12-16/19): nano_v1'den, `~/veri_v4` (hazır veri + 417 kütüphane fotoğrafı + 366
