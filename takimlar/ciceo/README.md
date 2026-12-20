@@ -26,6 +26,8 @@ Proje aşamalı tasarlanmıştır; her aşama kendi başına çalışır:
 
 Düzenek: USB kamera karta takılıdır; kamera elde tutulup sabit bir eksen etrafında döndürülerek çevredeki nesneler gösterilir. Çıkarımın tamamı kartta yapılır. Kart, çizimli kareleri USB ağı üzerinden yayınlar (`src/cikarim.py --yayin`), PC yalnızca bu görüntüyü tarayıcıda gösterir; PC'de model çalışmaz.
 
+![Düzenek](docs/duzenek.jpg)
+
 ## Kurulum ve çalıştırma
 
 Referans ortam: T3 Gemstone OS Minimal v2026.1 (Ubuntu 22.04) + t3-gem-o1-edgeai 11.0.
@@ -116,9 +118,9 @@ Test setinden önceki ara sonuçlar:
 
 ## Demo videosu
 
-*[YouTube bağlantısı eklenecek]*
+https://youtu.be/iDdkbbWmdUw
 
-Videoda: kartın internete bağlı olmadığı kartın kendi terminalinde gösterilir (varsayılan rota yok, dış adrese ping başarısız), ardından `src/cikarim.py --yayin` kartta başlatılır ve USB kamera elde döndürülerek kütüphanedeki nesneler gösterilir; çizimli görüntü ve FPS PC ekranında canlı izlenir. Kayıtlı video değil, kameradan canlı görüntü işlenir; `test-seti/` görüntüleri videoda kullanılmaz, model kameranın o anda gördüğü sahneyi işler. Test seti de eğitimde kullanılmamıştır (bkz. "Test verisi"), bu yüzden modelin başarımına avantaj sağlamaz.
+Videoda: kartın internete bağlı olmadığı kartın kendi terminalinde gösterilir (varsayılan rota yok, dış adrese ping başarısız), ardından `src/cikarim.py --yayin` kartta çalışırken USB kamera elde döndürülerek ana kütüphanedeki nesneler gösterilir; çizimli görüntü ve FPS PC ekranında canlı izlenir. Kayıtlı video değil, kameradan canlı görüntü işlenir; `test-seti/` görüntüleri videoda kullanılmaz, model kameranın o anda gördüğü sahneyi işler. Test seti de eğitimde kullanılmamıştır (bkz. "Test verisi"), bu yüzden modelin başarımına avantaj sağlamaz.
 
 ## Bu yarışmadaki katkı
 
